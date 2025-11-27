@@ -32,17 +32,17 @@ class BottomNav extends StatelessWidget {
 
       // Elements de la barra (ordre i icones)
       items: [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Inici'),
-        BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explora'),
+        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
         BottomNavigationBarItem(
           icon: Icon(Icons.receipt_long),
-          label: 'Les meves reserves',
+          label: 'My Bookings',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.local_offer),
-          label: 'Promocions',
+          label: 'Promotions',
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
       ],
 
       // Tipus: fix per mostrar tots els elements encara que siguin més de 3

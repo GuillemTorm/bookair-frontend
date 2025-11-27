@@ -1,26 +1,135 @@
 import 'package:flutter/material.dart';
+import 'dart:math';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-// `DestinationGrid` mostra una graella d'exemples de destinacions.
-// En una versió real, aquestes dades vindrien d'una API o d'una base de dades.
-class DestinationGrid extends StatelessWidget {
-  final List<String> items;
-  const DestinationGrid({
-    Key? key,
-    this.items = const [
-      'Dubai',
-      'Casablanca',
-      'Beijing',
-      'Bali',
-      'Bangkok',
-      'Tokyo',
-      'Singapore',
-      'Berlin',
-    ],
-  }) : super(key: key);
+// `DestinationGrid` mostra 8 ciutats aleatòries extretes de l'API de vols.
+class DestinationGrid extends StatefulWidget {
+  const DestinationGrid({Key? key}) : super(key: key);
+
+  @override
+  State<DestinationGrid> createState() => _DestinationGridState();
+}
+
+class _DestinationGridState extends State<DestinationGrid> {
+  List<String> _cityCodes = [];
+  bool _loading = true;
+
+  // Mapping de codi a nom de ciutat (afegeix més si vols)
+  static const Map<String, String> codeToName = {
+    'BCN': 'Barcelona',
+    'MAD': 'Madrid',
+    'CDG': 'París',
+    'LHR': 'Londres',
+    'FCO': 'Roma',
+    'JFK': 'Nova York',
+    'LAX': 'Los Angeles',
+    'AMS': 'Amsterdam',
+    'FRA': 'Frankfurt',
+    'IST': 'Istanbul',
+    'DXB': 'Dubai',
+    'HND': 'Tòquio',
+    'GRU': 'São Paulo',
+    'SYD': 'Sydney',
+    'YYZ': 'Toronto',
+    'SFO': 'San Francisco',
+    'LIS': 'Lisboa',
+    'DUB': 'Dublín',
+  };
+
+  // Mapping de codi a foto real (Unsplash, Wikimedia, etc.)
+  static const Map<String, String> codeToPhoto = {
+    'BCN':
+        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80', // Barcelona
+    'MAD':
+        'https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=400&q=80', // Madrid
+    'CDG':
+        'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=400&q=80', // París
+    'LHR':
+        'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=400&q=80', // Londres
+    'FCO':
+        'https://images.unsplash.com/photo-1504198453319-5ce911bafcde?auto=format&fit=crop&w=400&q=80', // Roma (Coliseu)
+    'JFK':
+        'https://images.unsplash.com/photo-1549921296-3a4b61b2c8e8?auto=format&fit=crop&w=400&q=80', // Nova York
+    'LAX':
+        'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=400&q=80', // Los Angeles
+    'AMS':
+        'https://images.unsplash.com/photo-1465414829459-d228b58caf6e?auto=format&fit=crop&w=400&q=80', // Amsterdam
+    'FRA':
+        'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=400&q=80', // Frankfurt
+    'IST':
+        'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=400&q=80', // Istanbul
+    'DXB':
+        'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=400&q=80', // Dubai
+    'HND':
+        'https://images.unsplash.com/photo-1465101178521-c1a4c8a0a8b7?auto=format&fit=crop&w=400&q=80', // Tòquio
+    'GRU':
+        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80', // São Paulo
+    'SYD':
+        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80', // Sydney
+    'YYZ':
+        'https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=400&q=80', // Toronto
+    'SFO':
+        'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=400&q=80', // San Francisco
+    'LIS':
+        'https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=400&q=80', // Lisboa
+    'DUB':
+        'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=400&q=80', // Dublín
+    // ...afegeix més codis si vols
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCities();
+  }
+
+  Future<void> _fetchCities() async {
+    try {
+      final apiBase = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(Uri.parse('$apiBase/search/flights'));
+      if (response.statusCode == 200) {
+        final List flights = jsonDecode(response.body);
+        final Set<String> codes = {};
+        for (final flight in flights) {
+          if (flight['originCode'] != null) codes.add(flight['originCode']);
+          if (flight['destinationCode'] != null)
+            codes.add(flight['destinationCode']);
+        }
+        final List<String> allCodes = codes.toList();
+        allCodes.shuffle(Random());
+        setState(() {
+          _cityCodes = allCodes.take(8).toList();
+          _loading = false;
+        });
+      } else {
+        setState(() {
+          _cityCodes = [];
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _cityCodes = [];
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    // GridView.builder amb `shrinkWrap` perquè s'inclogui dins d'un SingleChildScrollView
+    if (_loading) {
+      return Center(child: CircularProgressIndicator());
+    }
+    if (_cityCodes.isEmpty) {
+      return Center(
+        child: Text(
+          'No s’han trobat ciutats',
+          style: TextStyle(color: Colors.white70),
+        ),
+      );
+    }
     return GridView.builder(
       physics: NeverScrollableScrollPhysics(),
       shrinkWrap: true,
@@ -30,9 +139,13 @@ class DestinationGrid extends StatelessWidget {
         mainAxisSpacing: 12,
         childAspectRatio: 0.85,
       ),
-      itemCount: items.length,
+      itemCount: _cityCodes.length,
       itemBuilder: (context, index) {
-        final name = items[index];
+        final code = _cityCodes[index];
+        final name = codeToName[code] ?? code;
+        final photoUrl =
+            codeToPhoto[code] ??
+            'https://picsum.photos/seed/${code.hashCode}/200/200';
         return Column(
           children: [
             Expanded(
@@ -42,10 +155,7 @@ class DestinationGrid extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   image: DecorationImage(
-                    // Imatges placeholder generades per picsum
-                    image: NetworkImage(
-                      'https://picsum.photos/seed/${name.hashCode}/200/200',
-                    ),
+                    image: NetworkImage(photoUrl),
                     fit: BoxFit.cover,
                   ),
                 ),

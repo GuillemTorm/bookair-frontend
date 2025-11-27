@@ -2,14 +2,11 @@ import 'dart:convert';
 import 'dart:io' show Platform, SocketException, NetworkInterface;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AuthService {
-  // IMPORTANT: si el mbl es fisic heu de posar la vostre IP del ordinador
-  // LIDIA: 192.168.1.83
-  // GUILLEM:
-  // SASA:
-  // AINA:
-  static const String? debugHost = 'http://192.168.1.83:8080/api';
+  // Ara la IP/URL del backend es llegeix de .env
+  static String? get debugHost => dotenv.env['API_BASE_URL'];
 
   // Build a list of candidate base URLs to try when contacting the backend.
   // This helps when running on emulator, simulator, or a physical device.

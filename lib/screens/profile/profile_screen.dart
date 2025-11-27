@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/profile_header.dart';
 import '../../widgets/profile_tile.dart';
+import '../../widgets/bottom_nav.dart';
 
 class ProfileScreen extends StatelessWidget {
   final Map<String, dynamic>? user;
@@ -26,39 +27,39 @@ class ProfileScreen extends StatelessWidget {
             SizedBox(height: 12),
             ProfileTile(
               icon: Icons.edit,
-              title: 'Edita el perfil',
-              subtitle: 'Canvia nom, email i telèfon',
+              title: 'Edit your profile',
+              subtitle: 'Change your name, email, and phone',
               onTap: () {
-                // TODO: navegar a l'editor de perfil
+                // TODO: navigate to profile editor
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Funció Edita el perfil (pendent)')),
+                  SnackBar(content: Text('Edit profile function (pending)')),
                 );
               },
             ),
             ProfileTile(
               icon: Icons.book_online,
-              title: 'Les meves reserves',
-              subtitle: 'Veure i gestionar',
+              title: 'My bookings',
+              subtitle: 'View and manage',
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Veure reserves (pendent)')),
+                  SnackBar(content: Text('View bookings (pending)')),
                 );
               },
             ),
             ProfileTile(
               icon: Icons.payment,
-              title: 'Mètodes de pagament',
-              subtitle: 'Targetes i facturació',
+              title: 'Payment methods',
+              subtitle: 'Cards and billing',
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Mètodes de pagament (pendent)')),
+                  SnackBar(content: Text('Payment methods (pending)')),
                 );
               },
             ),
             ProfileTile(
               icon: Icons.exit_to_app,
-              title: 'Tancar sessió',
-              subtitle: 'Sortir de BookAir',
+              title: 'Log out',
+              subtitle: 'Exit BookAir',
               onTap: () {
                 Navigator.of(
                   context,
@@ -67,6 +68,28 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      bottomNavigationBar: BottomNav(
+        currentIndex: 4, // Profile
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushReplacementNamed(context, '/home');
+              break;
+            case 1:
+              Navigator.pushReplacementNamed(context, '/explore');
+              break;
+            case 2:
+              Navigator.pushReplacementNamed(context, '/orders');
+              break;
+            case 3:
+              Navigator.pushReplacementNamed(context, '/promo');
+              break;
+            case 4:
+              // Ja estàs al perfil
+              break;
+          }
+        },
       ),
     );
   }

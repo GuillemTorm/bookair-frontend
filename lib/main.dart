@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // `main.dart` — punt d'entrada de l'aplicació.
 // Aquí definim les rutes de l'aplicació i la pantalla inicial.
@@ -11,7 +12,9 @@ import 'screens/auth/welcome_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 
-void main() {
+Future<void> main() async {
+  // Carrega variables d'entorn des de .env
+  await dotenv.load(fileName: ".env");
   runApp(MyApp());
 }
 
