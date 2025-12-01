@@ -90,7 +90,8 @@ class _DestinationGridState extends State<DestinationGrid> {
       final apiBase = dotenv.env['API_BASE_URL'] ?? '';
       final response = await http.get(Uri.parse('$apiBase/search/flights'));
       if (response.statusCode == 200) {
-        final List flights = jsonDecode(response.body);
+        final Map<String, dynamic> data = jsonDecode(response.body);
+        final List flights = data['flights'] ?? [];
         final Set<String> codes = {};
         for (final flight in flights) {
           if (flight['originCode'] != null) codes.add(flight['originCode']);

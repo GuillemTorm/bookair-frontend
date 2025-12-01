@@ -90,15 +90,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     };
     final user = await authService.register(userData);
     setState(() => _loading = false);
-    if (user != null) {
+    final jwt = user != null ? (user['token'] ?? user['accessToken']) : null;
+    if (user != null && jwt != null) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Registre correcte')));
-      Navigator.pop(context);
+      Future.delayed(Duration(milliseconds: 300), () {
+        Navigator.pushReplacementNamed(context, '/home', arguments: user);
+      });
     } else {
-      setState(() => error = 'Error al registrar');
+      setState(() => error = 'Error al registrar o token no rebut');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No s\'ha pogut connectar amb el servidor')),
+        SnackBar(content: Text("No s'ha pogut connectar amb el servidor")),
       );
     }
   }

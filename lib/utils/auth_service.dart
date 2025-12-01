@@ -3,8 +3,52 @@ import 'dart:io' show Platform, SocketException, NetworkInterface;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
+  // Example: GET protected resource with JWT
+  Future<http.Response?> getProtected(String endpoint) async {
+    final candidates = await _candidateBaseUrls();
+    final token = await getToken();
+    if (token == null) return null;
+    for (final base in candidates) {
+      try {
+        final response = await http.get(
+          Uri.parse('$base/$endpoint'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        );
+        if (response.statusCode == 200) return response;
+      } catch (e) {
+        print('[AuthService] error for $base/$endpoint: $e');
+        continue;
+      }
+    }
+    return null;
+  }
+
+  static const String jwtKey = 'jwt_token';
+
+  // Save JWT token to shared preferences
+  Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(jwtKey, token);
+  }
+
+  // Retrieve JWT token from shared preferences
+  Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(jwtKey);
+  }
+
+  // Remove JWT token from shared preferences
+  Future<void> clearToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(jwtKey);
+  }
+
   // Ara la IP/URL del backend es llegeix de .env
   static String? get debugHost => dotenv.env['API_BASE_URL'];
 
@@ -52,7 +96,6 @@ class AuthService {
     final candidates = await _candidateBaseUrls();
     for (final base in candidates) {
       try {
-        // Prova de connexió a cada base URL candidata
         print('[AuthService] trying login at $base/auth/login');
         final response = await http.post(
           Uri.parse('$base/auth/login'),
@@ -62,14 +105,18 @@ class AuthService {
         print(
           '[AuthService] response ${response.statusCode} from $base/auth/login',
         );
-        if (response.statusCode == 200) return jsonDecode(response.body);
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final jwt = data['token'] ?? data['accessToken'];
+          if (jwt != null) {
+            await saveToken(jwt);
+          }
+          return data;
+        }
       } on SocketException catch (e) {
-        // Error de xarxa: sovint indica que el backend no és accessible
         print('[AuthService] SocketException for $base: $e');
-        // network error — try next candidate
         continue;
       } catch (e) {
-        // Altres errors (parse, etc.) — continuar amb la següent base
         print('[AuthService] error for $base: $e');
         continue;
       }
@@ -81,19 +128,25 @@ class AuthService {
     final candidates = await _candidateBaseUrls();
     for (final base in candidates) {
       try {
-        // Prova de registrar l'usuari amb cada URL candidata fins a tenir èxit
-        print('[AuthService] trying register at $base/users');
+        print('[AuthService] trying register at $base/auth/register');
         final response = await http.post(
-          Uri.parse('$base/users'),
+          Uri.parse('$base/auth/register'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(userData),
         );
-        print('[AuthService] response ${response.statusCode} from $base/users');
-        if (response.statusCode == 201) return jsonDecode(response.body);
+        print(
+          '[AuthService] response ${response.statusCode} from $base/auth/register',
+        );
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final jwt = data['token'] ?? data['accessToken'];
+          if (jwt != null) {
+            await saveToken(jwt);
+          }
+          return data;
+        }
       } on SocketException catch (e) {
-        // SocketException: el servidor no respon o no s'hi pot connectar
         print('[AuthService] SocketException for $base: $e');
-        // try next candidate
         continue;
       } catch (e) {
         print('[AuthService] error for $base: $e');

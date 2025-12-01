@@ -23,16 +23,16 @@ class _LoginScreenState extends State<LoginScreen> {
       emailController.text,
       passwordController.text,
     );
-    if (user != null) {
+    final jwt = user != null ? (user['token'] ?? user['accessToken']) : null;
+    if (user != null && jwt != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Benvingut, ${user['firstName'] ?? 'usuari'}')),
       );
-      // Navega a la pantalla principal passant l'usuari
       Future.delayed(Duration(milliseconds: 300), () {
         Navigator.pushReplacementNamed(context, '/home', arguments: user);
       });
     } else {
-      setState(() => error = 'Credencials incorrectes');
+      setState(() => error = 'Credencials incorrectes o token no rebut');
     }
   }
 
