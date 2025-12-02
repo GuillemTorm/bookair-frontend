@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/home_header.dart';
+import '../../widgets/booking_form.dart';
 import '../../widgets/destination_grid.dart';
 import '../../widgets/promo_card.dart';
 import '../../widgets/bottom_nav.dart';
@@ -14,24 +15,62 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  bool _showBookingForm = false;
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _bookingFormKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final name = (widget.user != null && widget.user!['firstName'] != null)
         ? widget.user!['firstName']
         : 'Usuari';
-    // Scaffold principal de la pantalla Home
-    // `_currentIndex` controla quina pestanya està seleccionada.
     return Scaffold(
       backgroundColor: Color(0xFF071233),
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              HomeHeader(name: name),
-              SizedBox(height: 18),
+              HomeHeader(
+                name: name,
+                onCreateBooking: () {
+                  setState(() {
+                    _showBookingForm = !_showBookingForm;
+                  });
+                  Future.delayed(Duration(milliseconds: 350), () {
+                    final contextForm = _bookingFormKey.currentContext;
+                    if (contextForm != null) {
+                      Scrollable.ensureVisible(
+                        contextForm,
+                        duration: Duration(milliseconds: 500),
+                        curve: Curves.easeInOut,
+                      );
+                    }
+                  });
+                },
+              ),
+              AnimatedSwitcher(
+                duration: Duration(milliseconds: 350),
+                child: _showBookingForm
+                    ? Column(
+                        key: ValueKey('bookingForm'),
+                        children: [
+                          SizedBox(height: 12),
+                          BookingForm(
+                            key: _bookingFormKey,
+                            onClose: () {
+                              setState(() {
+                                _showBookingForm = false;
+                              });
+                            },
+                          ),
+                          SizedBox(height: 18),
+                        ],
+                      )
+                    : SizedBox.shrink(),
+              ),
               Text(
                 'Popular Destinations',
                 style: TextStyle(
@@ -63,26 +102,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              SizedBox(height: 8),
+              SizedBox(height: 12),
               PromoCard(),
-              SizedBox(height: 80),
             ],
           ),
         ),
       ),
-      // Barra de navegació inferior: el `BottomNav` rep un `onTap` que
-      // pot navegar a la pantalla de perfil quan es prem la pestanya 'Profile'.
       bottomNavigationBar: BottomNav(
         currentIndex: _currentIndex,
-        onTap: (i) {
-          // Si l'usuari prem la darrera pestanya (Profile), fem una navegació
-          if (i == 4) {
-            // Passem l'usuari com a arguments perquè el `ProfileScreen` el mostri
-            Navigator.of(context).pushNamed('/profile', arguments: widget.user);
-            return;
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+          if (index == 2) {
+            Navigator.pushNamed(context, '/mybookings');
+          } else if (index == 3) {
+            Navigator.pushNamed(context, '/promo');
+          } else if (index == 4) {
+            Navigator.pushNamed(context, '/profile');
           }
-          // Per a les altres pestanyes actualitzem l'estat local
-          setState(() => _currentIndex = i);
         },
       ),
     );

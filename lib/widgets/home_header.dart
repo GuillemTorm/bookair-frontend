@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'booking_form.dart';
 
-// `HomeHeader` — capçalera de la pantalla principal que mostra
-// informació bàsica de l'usuari i crides a l'acció (crear reserva, notificacions).
 class HomeHeader extends StatelessWidget {
   final String name;
-  const HomeHeader({Key? key, this.name = 'Usuari'}) : super(key: key);
+  final VoidCallback? onCreateBooking;
+  const HomeHeader({Key? key, this.name = 'Usuari', this.onCreateBooking})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -34,41 +35,7 @@ class HomeHeader extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        // Avatar de l'usuari (placeholder amb imatge remota)
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundImage: NetworkImage(
-                            'https://i.pravatar.cc/150?img=3',
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              // Exemple de ciutat; en una versió real aquesta informació
-                              // vindria del perfil de l'usuari.
-                              'Banyoles • Catalonia',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    // ...altres widgets de la capçalera...
                     Row(
                       children: [
                         IconButton(
@@ -84,9 +51,7 @@ class HomeHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 Spacer(),
-
                 Text(
                   'Where do you\nwant to go?',
                   style: TextStyle(
@@ -98,33 +63,30 @@ class HomeHeader extends StatelessWidget {
                 SizedBox(height: 10),
                 Row(
                   children: [
-                    ElevatedButton.icon(
-                      onPressed: () {},
-                      icon: Icon(Icons.flight_takeoff, color: Colors.white),
-                      label: Text(
-                        'Create New Booking',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                    ElevatedButton(
+                      onPressed: onCreateBooking,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Color(0xFF223E8A),
                         padding: EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+                          horizontal: 32,
+                          vertical: 14,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                    ),
-                    SizedBox(width: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        onPressed: () {},
-                        icon: Icon(Icons.add, color: Colors.white),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.flight_takeoff, color: Colors.white),
+                          SizedBox(width: 10),
+                          Text(
+                            'Create New Booking',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          SizedBox(width: 10),
+                          Icon(Icons.add, color: Colors.white),
+                        ],
                       ),
                     ),
                   ],

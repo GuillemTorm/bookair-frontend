@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'screens/my_bookings_screen.dart';
+import 'screens/promotions/promotions_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // `main.dart` — punt d'entrada de l'aplicació.
@@ -42,6 +44,8 @@ class MyApp extends StatelessWidget {
                   as Map<String, dynamic>?;
           return ProfileScreen(user: args);
         },
+        '/mybookings': (context) => MyBookingsScreen(),
+        '/promo': (context) => PromotionsScreen(),
         // Altres rutes aquí
       },
     );
