@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import '../screens/destination_flights_screen.dart';
+
 // `DestinationGrid` mostra 8 ciutats aleatòries extretes de l'API de vols.
 class DestinationGrid extends StatefulWidget {
   const DestinationGrid({Key? key}) : super(key: key);
@@ -16,7 +18,6 @@ class _DestinationGridState extends State<DestinationGrid> {
   List<String> _cityCodes = [];
   bool _loading = true;
 
-  // Mapping de codi a nom de ciutat (afegeix més si vols)
   static const Map<String, String> codeToName = {
     'BCN': 'Barcelona',
     'MAD': 'Madrid',
@@ -147,24 +148,34 @@ class _DestinationGridState extends State<DestinationGrid> {
         final photoUrl =
             codeToPhoto[code] ??
             'https://picsum.photos/seed/${code.hashCode}/200/200';
-        return Column(
-          children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  image: DecorationImage(
-                    image: NetworkImage(photoUrl),
-                    fit: BoxFit.cover,
+        return GestureDetector(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    DestinationFlightsScreen(cityCode: code, cityName: name),
+              ),
+            );
+          },
+          child: Column(
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    image: DecorationImage(
+                      image: NetworkImage(photoUrl),
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(height: 6),
-            Text(name, style: TextStyle(color: Colors.white70, fontSize: 12)),
-          ],
+              SizedBox(height: 6),
+              Text(name, style: TextStyle(color: Colors.white70, fontSize: 12)),
+            ],
+          ),
         );
       },
     );

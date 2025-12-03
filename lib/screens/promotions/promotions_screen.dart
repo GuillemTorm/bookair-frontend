@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../services/flight_promotions_service.dart';
 import '../../widgets/bottom_nav.dart';
 import '../../widgets/flight_price_filter.dart';
+import '../../widgets/flight_promotion_card.dart';
+import '../flight_details_screen.dart';
 
 class PromotionsScreen extends StatefulWidget {
   const PromotionsScreen({Key? key}) : super(key: key);
@@ -141,9 +143,7 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
               Navigator.pushReplacementNamed(context, '/home');
               break;
             case 1:
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Explore tab coming soon.')),
-              );
+              Navigator.pushReplacementNamed(context, '/explore');
               break;
             case 2:
               Navigator.pushReplacementNamed(context, '/mybookings');
@@ -212,76 +212,12 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
             separatorBuilder: (_, __) => SizedBox(height: 12),
             itemBuilder: (context, index) {
               final flight = _filteredFlights[index];
-              return Card(
-                color: Color(0xFF11162A),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            flight.flightNumber,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Spacer(),
-                          Text(
-                            '€${flight.price.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: Colors.greenAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        '${flight.originCode} → ${flight.destinationCode}',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        '${flight.airline} · ${flight.aircraftType}',
-                        style: TextStyle(color: Colors.white54, fontSize: 12),
-                      ),
-                      SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.flight_takeoff,
-                            color: Colors.white54,
-                            size: 18,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Departs: ${flight.departureTime}',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.flight_land,
-                            color: Colors.white54,
-                            size: 18,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Arrives: ${flight.arrivalTime}',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                    ],
+              return FlightPromotionCard(
+                flight: flight,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FlightDetailsScreen(flight: flight),
                   ),
                 ),
               );

@@ -120,6 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.pushNamed(context, '/promo');
           } else if (index == 4) {
             Navigator.pushNamed(context, '/profile');
+          } else if (index == 1) {
+            Navigator.pushReplacementNamed(context, '/explore');
           }
         },
       ),

@@ -47,10 +47,34 @@ class FlightPromotion {
   }
 }
 
-Future<List<FlightPromotion>> fetchFlightPromotions() async {
-  final response = await http
-      .get(Uri.parse('${_apiBaseUrl}/search/flights'))
-      .timeout(Duration(seconds: 10));
+Future<List<FlightPromotion>> fetchFlightPromotions({
+  String? query,
+  String? origin,
+  DateTime? departureFrom,
+  DateTime? departureTo,
+}) async {
+  final uri = Uri.parse('${_apiBaseUrl}/search/flights');
+  final params = <String, String>{};
+  void addParam(String key, String? value) {
+    if (value != null && value.trim().isNotEmpty) {
+      params[key] = value.trim();
+    }
+  }
+
+  addParam('q', query);
+  addParam('origin', origin);
+  String formatDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  if (departureFrom != null) {
+    params['departureFrom'] = formatDate(departureFrom);
+  }
+  if (departureTo != null) {
+    params['departureTo'] = formatDate(departureTo);
+  }
+  final requestUri = params.isNotEmpty
+      ? uri.replace(queryParameters: params)
+      : uri;
+  final response = await http.get(requestUri).timeout(Duration(seconds: 10));
   if (response.statusCode != 200) {
     throw Exception('Server responded with ${response.statusCode}');
   }

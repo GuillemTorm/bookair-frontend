@@ -34,16 +34,16 @@ class FlightPriceFilter extends StatelessWidget {
         children: [
           Text(
             'Set your max price',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
           ),
-          SizedBox(height: 8),
+          SizedBox(height: 1),
           if (!hasFlights)
             Text(emptyMessage, style: TextStyle(color: Colors.white54))
           else ...[
-            Text(
-              'Selected limit: €${_sliderValue.toStringAsFixed(2)}',
-              style: TextStyle(color: Colors.white70),
-            ),
             SizedBox(height: 6),
             SliderTheme(
               data: SliderThemeData(

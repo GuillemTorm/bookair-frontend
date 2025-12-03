@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/explore/explore_screen.dart';
 import 'screens/my_bookings_screen.dart';
 import 'screens/promotions/promotions_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -38,6 +39,7 @@ class MyApp extends StatelessWidget {
                   as Map<String, dynamic>?;
           return HomeScreen(user: args);
         },
+        '/explore': (context) => ExploreScreen(),
         '/profile': (context) {
           final args =
               ModalRoute.of(context)!.settings.arguments
