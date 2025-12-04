@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../services/airport_search_service.dart';
 
 import '../screens/destination_flights_screen.dart';
 
@@ -16,28 +17,9 @@ class DestinationGrid extends StatefulWidget {
 
 class _DestinationGridState extends State<DestinationGrid> {
   List<String> _cityCodes = [];
+  Map<String, String> _codeToCity = {};
   bool _loading = true;
-
-  static const Map<String, String> codeToName = {
-    'BCN': 'Barcelona',
-    'MAD': 'Madrid',
-    'CDG': 'París',
-    'LHR': 'Londres',
-    'FCO': 'Roma',
-    'JFK': 'Nova York',
-    'LAX': 'Los Angeles',
-    'AMS': 'Amsterdam',
-    'FRA': 'Frankfurt',
-    'IST': 'Istanbul',
-    'DXB': 'Dubai',
-    'HND': 'Tòquio',
-    'GRU': 'São Paulo',
-    'SYD': 'Sydney',
-    'YYZ': 'Toronto',
-    'SFO': 'San Francisco',
-    'LIS': 'Lisboa',
-    'DUB': 'Dublín',
-  };
+  String? _error;
 
   // Mapping de codi a foto real (Unsplash, Wikimedia, etc.)
   static const Map<String, String> codeToPhoto = {
@@ -89,32 +71,44 @@ class _DestinationGridState extends State<DestinationGrid> {
   Future<void> _fetchCities() async {
     try {
       final apiBase = dotenv.env['API_BASE_URL'] ?? '';
-      final response = await http.get(Uri.parse('$apiBase/search/flights'));
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(response.body);
-        final List flights = data['flights'] ?? [];
-        final Set<String> codes = {};
-        for (final flight in flights) {
-          if (flight['originCode'] != null) codes.add(flight['originCode']);
-          if (flight['destinationCode'] != null)
-            codes.add(flight['destinationCode']);
-        }
-        final List<String> allCodes = codes.toList();
-        allCodes.shuffle(Random());
-        setState(() {
-          _cityCodes = allCodes.take(8).toList();
-          _loading = false;
-        });
-      } else {
-        setState(() {
-          _cityCodes = [];
-          _loading = false;
-        });
+      // 1. Get all flights
+      final flightsResp = await http.get(Uri.parse('$apiBase/search/flights'));
+      if (flightsResp.statusCode != 200) throw Exception('Flights error');
+      final Map<String, dynamic> flightsData = jsonDecode(flightsResp.body);
+      final List flights = flightsData['flights'] ?? [];
+      final Set<String> codes = {};
+      for (final flight in flights) {
+        if (flight['originCode'] != null) codes.add(flight['originCode']);
+        if (flight['destinationCode'] != null)
+          codes.add(flight['destinationCode']);
       }
+      final List<String> allCodes = codes.toList();
+      allCodes.shuffle(Random());
+
+      // 2. Get airport info for those codes (using AirportSearchService)
+      final Map<String, String> codeToCity = {};
+      for (final code in allCodes) {
+        try {
+          final name = await AirportSearchService.getAirportNameByCode(code);
+          if (name.isNotEmpty && name != code) {
+            codeToCity[code] = name;
+          }
+        } catch (_) {
+          // Si falla una crida, simplement no afegeixem la ciutat
+        }
+      }
+      setState(() {
+        _cityCodes = allCodes.take(8).toList();
+        _codeToCity = codeToCity;
+        _loading = false;
+        _error = null;
+      });
     } catch (e) {
       setState(() {
         _cityCodes = [];
+        _codeToCity = {};
         _loading = false;
+        _error = e.toString();
       });
     }
   }
@@ -123,6 +117,9 @@ class _DestinationGridState extends State<DestinationGrid> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return Center(child: Text('Error: $_error'));
     }
     if (_cityCodes.isEmpty) {
       return Center(
@@ -144,7 +141,10 @@ class _DestinationGridState extends State<DestinationGrid> {
       itemCount: _cityCodes.length,
       itemBuilder: (context, index) {
         final code = _cityCodes[index];
-        final name = codeToName[code] ?? code;
+        final name =
+            (_codeToCity[code] != null && _codeToCity[code]!.isNotEmpty)
+            ? _codeToCity[code]!
+            : '[$code]';
         final photoUrl =
             codeToPhoto[code] ??
             'https://picsum.photos/seed/${code.hashCode}/200/200';

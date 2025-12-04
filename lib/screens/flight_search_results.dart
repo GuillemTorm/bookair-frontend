@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../services/airport_search_service.dart';
 
 class FlightSearchResultsPage extends StatefulWidget {
   final String? fromCode;
@@ -34,6 +35,7 @@ class FlightSearchResultsPage extends StatefulWidget {
 class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
   List flights = [];
   bool loading = true;
+  Map<String, String> _codeToCity = {};
 
   @override
   void initState() {
@@ -48,21 +50,61 @@ class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
       'destination': widget.toCode,
       if (widget.departureDate != null)
         'date': widget.departureDate!.toIso8601String().substring(0, 10),
+      'page': '0',
+      'size': '50', // més gran per menys peticions
     };
-    final uri = Uri.http('192.168.1.83:8080', '/api/search/flights', params);
-    final response = await http.get(uri);
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      setState(() {
-        flights = data['flights'] ?? [];
-        loading = false;
-      });
-    } else {
-      setState(() {
-        flights = [];
-        loading = false;
-      });
+    List allFlights = [];
+    int page = 0;
+    int totalPages = 1;
+    do {
+      final pageParams = Map<String, String>.from(params);
+      pageParams['page'] = page.toString();
+      final uri = Uri.http(
+        '192.168.1.83:8080',
+        '/api/search/flights',
+        pageParams,
+      );
+      final response = await http.get(uri);
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final List fs = data['flights'] ?? [];
+        allFlights.addAll(fs);
+        // Llegeix el totalPages de la resposta
+        if (data.containsKey('totalPages')) {
+          totalPages = data['totalPages'] is int
+              ? data['totalPages']
+              : int.tryParse(data['totalPages'].toString()) ?? 1;
+        }
+        page++;
+      } else {
+        break;
+      }
+    } while (page < totalPages);
+
+    // Recull tots els codis únics d'origen i destí
+    final Set<String> codes = {};
+    for (final f in allFlights) {
+      if (f['originCode'] != null) codes.add(f['originCode']);
+      if (f['destinationCode'] != null) codes.add(f['destinationCode']);
     }
+    // Fes les crides de ciutat en paral·lel amb AirportSearchService
+    final Map<String, String> codeToCity = {};
+    final futures = codes.map((code) async {
+      try {
+        final name = await AirportSearchService.getAirportNameByCode(code);
+        if (name.isNotEmpty && name != code) {
+          codeToCity[code] = name;
+        }
+      } catch (_) {}
+    }).toList();
+    await Future.wait(futures);
+
+    setState(() {
+      flights = allFlights;
+      loading = false;
+      _codeToCity = codeToCity;
+    });
+    print('Total vols trobats: [32m${flights.length}[0m');
   }
 
   @override
@@ -111,7 +153,7 @@ class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
                       itemCount: flights.length,
                       itemBuilder: (context, idx) {
                         final f = flights[idx];
-                        return FlightCard(flight: f);
+                        return FlightCard(flight: f, codeToCity: _codeToCity);
                       },
                     ),
                   ),
@@ -124,10 +166,17 @@ class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
 
 class FlightCard extends StatelessWidget {
   final Map flight;
-  const FlightCard({super.key, required this.flight});
+  final Map<String, String> codeToCity;
+  const FlightCard({super.key, required this.flight, required this.codeToCity});
 
   @override
   Widget build(BuildContext context) {
+    final originCity = codeToCity[flight['originCode']] != null
+        ? ' (${codeToCity[flight['originCode']]})'
+        : '';
+    final destCity = codeToCity[flight['destinationCode']] != null
+        ? ' (${codeToCity[flight['destinationCode']]})'
+        : '';
     return Container(
       margin: EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -198,7 +247,7 @@ class FlightCard extends StatelessWidget {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '${flight['originCode']} ⇆ ${flight['destinationCode']}',
+                  '${flight['originCode']}$originCity ⇆ ${flight['destinationCode']}$destCity',
                   style: TextStyle(
                     fontSize: 18,
                     color: Colors.white,

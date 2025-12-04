@@ -50,10 +50,11 @@ class FlightPromotion {
 Future<List<FlightPromotion>> fetchFlightPromotions({
   String? query,
   String? origin,
+  String? destination,
   DateTime? departureFrom,
   DateTime? departureTo,
 }) async {
-  final uri = Uri.parse('${_apiBaseUrl}/search/flights');
+  final uri = Uri.parse('{_apiBaseUrl}/search/flights');
   final params = <String, String>{};
   void addParam(String key, String? value) {
     if (value != null && value.trim().isNotEmpty) {
@@ -63,6 +64,7 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
 
   addParam('q', query);
   addParam('origin', origin);
+  addParam('destination', destination);
   String formatDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   if (departureFrom != null) {
@@ -71,19 +73,40 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
   if (departureTo != null) {
     params['departureTo'] = formatDate(departureTo);
   }
-  final requestUri = params.isNotEmpty
-      ? uri.replace(queryParameters: params)
-      : uri;
-  final response = await http.get(requestUri).timeout(Duration(seconds: 10));
-  if (response.statusCode != 200) {
-    throw Exception('Server responded with ${response.statusCode}');
-  }
-  final decoded = jsonDecode(response.body);
-  final payload = _extractListPayload(decoded);
-  return payload
-      .whereType<Map<String, dynamic>>()
-      .map((json) => FlightPromotion.fromJson(json))
-      .toList();
+
+  // Nova lògica: recull totes les pàgines
+  List<FlightPromotion> allPromos = [];
+  int page = 0;
+  int totalPages = 1;
+  const pageSize = 50;
+  do {
+    final pageParams = Map<String, String>.from(params);
+    pageParams['page'] = page.toString();
+    pageParams['size'] = pageSize.toString();
+    final requestUri = uri.replace(queryParameters: pageParams);
+    final response = await http.get(requestUri).timeout(Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      throw Exception('Server responded with ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    final payload = _extractListPayload(decoded);
+    allPromos.addAll(
+      payload.whereType<Map<String, dynamic>>().map(
+        (json) => FlightPromotion.fromJson(json),
+      ),
+    );
+    // Llegeix el totalPages de la resposta
+    if (decoded is Map && decoded.containsKey('totalPages')) {
+      totalPages = decoded['totalPages'] is int
+          ? decoded['totalPages']
+          : int.tryParse(decoded['totalPages'].toString()) ?? 1;
+    }
+    page++;
+  } while (page < totalPages);
+  print(
+    'Total vols trobats a fetchFlightPromotions: [32m${allPromos.length}[0m',
+  );
+  return allPromos;
 }
 
 List<dynamic> _extractListPayload(dynamic decoded) {

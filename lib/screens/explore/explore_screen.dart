@@ -5,6 +5,7 @@ import '../../services/flight_promotions_service.dart';
 import '../../widgets/bottom_nav.dart';
 import '../../widgets/flight_promotion_card.dart';
 import '../flight_details_screen.dart';
+import '../../services/airport_search_service.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({Key? key}) : super(key: key);
@@ -76,17 +77,42 @@ class _ExploreScreenState extends State<ExploreScreen> {
       _flightError = null;
     });
     try {
-      final results = await fetchFlightPromotions(
-        origin: _originController.text,
-        departureFrom: _departureFrom,
-        departureTo: _departureTo,
-      );
-      setState(
-        () => _searchResults = _applyFilters(
-          results,
-          query ?? _searchController.text,
-        ),
-      );
+      final searchTerm = (query ?? _searchController.text).trim();
+      List<FlightPromotion> allResults = [];
+      if (searchTerm.isNotEmpty) {
+        // Search airports by name and fetch flights for each code
+        final airports = await AirportSearchService.searchAirportsByName(
+          searchTerm,
+        );
+        final codes = airports
+            .where((a) => a['code'] != null && a['code']!.isNotEmpty)
+            .map((a) => a['code']!)
+            .toList();
+        if (codes.isEmpty) {
+          setState(() {
+            _searchResults = [];
+            _flightError = 'No airports found for "$searchTerm"';
+          });
+          return;
+        }
+        for (final code in codes) {
+          final results = await fetchFlightPromotions(
+            origin: _originController.text,
+            destination: code,
+            departureFrom: _departureFrom,
+            departureTo: _departureTo,
+          );
+          allResults.addAll(results);
+        }
+      } else {
+        // No search term: fetch all flights as before
+        allResults = await fetchFlightPromotions(
+          origin: _originController.text,
+          departureFrom: _departureFrom,
+          departureTo: _departureTo,
+        );
+      }
+      setState(() => _searchResults = _applyFilters(allResults, searchTerm));
     } catch (error) {
       setState(() => _flightError = error.toString());
     } finally {
