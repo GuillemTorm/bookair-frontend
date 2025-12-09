@@ -21,74 +21,39 @@ class AirportAutocomplete extends StatefulWidget {
 class _AirportAutocompleteState extends State<AirportAutocomplete> {
   final TextEditingController _controller = TextEditingController();
   Future<List<Map<String, String>>> fetchSuggestions(String query) async {
-    if (widget.isDestination && widget.originCode != null) {
-      final url = Uri.parse(
-        'http://192.168.1.83:8080/api/search/flights?origin=${widget.originCode}&destination=$query',
-      );
-      try {
-        final response = await http
-            .get(url)
-            .timeout(const Duration(seconds: 5));
-        print('API response (destination): ${response.body}');
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          final flights = data['flights'] ?? [];
-          final destinations = flights
-              .where((f) => f['destinationCode'] != null)
-              .map((f) => f['destinationCode'] as String)
-              .toSet()
-              .toList();
-          final filtered = destinations
-              .where((code) => code.toLowerCase().contains(query.toLowerCase()))
-              .toList();
-          if (filtered.isEmpty) {
-            return [
-              {'code': '', 'name': 'No airports found'},
-            ];
-          }
-          return filtered.map((code) => {'code': code, 'name': code}).toList();
+    // Nova implementació: buscar aeroports per nom de ciutat
+    final url = Uri.parse(
+      'http://192.168.1.83:8080/api/search/airports/by-name?name=$query',
+    );
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 5));
+      print('API response (city): ${response.body}');
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final airports = data['airports'] ?? [];
+        final filtered = airports
+            .where(
+              (a) =>
+                  (a['name'] ?? '').toLowerCase().contains(query.toLowerCase()),
+            )
+            .toList();
+        if (filtered.isEmpty) {
+          return [
+            {'code': '', 'name': 'No cities found'},
+          ];
         }
-      } catch (e) {
-        print('Error fetching destination airports: $e');
+        return filtered
+            .map<Map<String, String>>(
+              (a) => {'code': a['code'] ?? '', 'name': a['name'] ?? ''},
+            )
+            .toList();
       }
-      return [
-        {'code': '', 'name': 'Error loading airports'},
-      ];
-    } else {
-      // Flying From: obtenir codis d'origen únics de l'API
-      final url = Uri.parse('http://192.168.1.83:8080/api/search/flights');
-      try {
-        final response = await http
-            .get(url)
-            .timeout(const Duration(seconds: 5));
-        print('API response (origin): ${response.body}');
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          final flights = data['flights'] ?? [];
-          final origins = flights
-              .where((f) => f['originCode'] != null)
-              .map((f) => f['originCode'] as String)
-              .toSet()
-              .toList();
-
-          final filtered = origins
-              .where((code) => code.toLowerCase().contains(query.toLowerCase()))
-              .toList();
-
-          if (filtered.isEmpty) {
-            return [
-              {'code': '', 'name': 'No airports found'},
-            ];
-          }
-          return filtered.map((code) => {'code': code, 'name': code}).toList();
-        }
-      } catch (e) {
-        print('Error fetching origin airports: $e');
-      }
-      return [
-        {'code': '', 'name': 'Error loading airports'},
-      ];
+    } catch (e) {
+      print('Error fetching cities: $e');
     }
+    return [
+      {'code': '', 'name': 'Error loading cities'},
+    ];
   }
 
   @override
@@ -109,13 +74,10 @@ class _AirportAutocompleteState extends State<AirportAutocomplete> {
       },
       suggestionsCallback: fetchSuggestions,
       itemBuilder: (context, suggestion) {
-        return ListTile(
-          title: Text(suggestion['name'] ?? ''),
-          subtitle: Text(suggestion['code'] ?? ''),
-        );
+        return ListTile(title: Text(suggestion['name'] ?? ''));
       },
       onSelected: (suggestion) {
-        _controller.text = '${suggestion['name']} (${suggestion['code']})';
+        _controller.text = suggestion['name'] ?? '';
         widget.onSelected(suggestion['code']!, suggestion['name']!);
       },
       emptyBuilder: (context) => Padding(

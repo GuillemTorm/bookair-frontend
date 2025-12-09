@@ -49,6 +49,30 @@ class AuthService {
     await prefs.remove(jwtKey);
   }
 
+  // Get email from JWT token
+  Future<String?> getUserEmail() async {
+    final token = await getToken();
+    if (token == null) return null;
+
+    try {
+      // JWT format: header.payload.signature
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+
+      // Decode payload (base64)
+      final payload = parts[1];
+      // Add padding if needed
+      final normalized = base64Url.normalize(payload);
+      final decoded = utf8.decode(base64Url.decode(normalized));
+      final Map<String, dynamic> data = jsonDecode(decoded);
+
+      return data['sub'] as String?; // 'sub' contains the email
+    } catch (e) {
+      print('[AuthService] Error decoding JWT: $e');
+      return null;
+    }
+  }
+
   // Ara la IP/URL del backend es llegeix de .env
   static String? get debugHost => dotenv.env['API_BASE_URL'];
 
@@ -107,9 +131,14 @@ class AuthService {
         );
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
+          print('[AuthService] Login response data: $data');
           final jwt = data['token'] ?? data['accessToken'];
+          print('[AuthService] Extracted JWT: $jwt');
           if (jwt != null) {
             await saveToken(jwt);
+            print('[AuthService] Token saved successfully');
+          } else {
+            print('[AuthService] WARNING: No token found in response!');
           }
           return data;
         }

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 class PassengerClassDropdown extends StatefulWidget {
-  final Function(int, int, int, String) onDone;
+  final Function(int, int, int, String, int, int) onDone;
   final VoidCallback? onClose;
   final int initialAdults;
   final int initialChildren;
   final int initialInfants;
   final String initialClass;
+  final int initialCabinBag;
+  final int initialCheckedBag;
   const PassengerClassDropdown({
     Key? key,
     required this.onDone,
@@ -15,6 +17,8 @@ class PassengerClassDropdown extends StatefulWidget {
     this.initialChildren = 0,
     this.initialInfants = 0,
     this.initialClass = 'Economy',
+    this.initialCabinBag = 0,
+    this.initialCheckedBag = 0,
   }) : super(key: key);
 
   @override
@@ -26,6 +30,8 @@ class _PassengerClassDropdownState extends State<PassengerClassDropdown> {
   int children = 0;
   int infants = 0;
   String flightClass = 'Economy';
+  int cabinBag = 0;
+  int checkedBag = 0;
 
   @override
   void initState() {
@@ -34,6 +40,8 @@ class _PassengerClassDropdownState extends State<PassengerClassDropdown> {
     children = widget.initialChildren;
     infants = widget.initialInfants;
     flightClass = widget.initialClass;
+    cabinBag = widget.initialCabinBag;
+    checkedBag = widget.initialCheckedBag;
   }
 
   Widget _buildCounter({
@@ -129,6 +137,7 @@ class _PassengerClassDropdownState extends State<PassengerClassDropdown> {
               selected: selected,
               selectedColor: Color(0xFF223E8A),
               backgroundColor: Color(0xFF181A20),
+              checkmarkColor: Colors.white,
               onSelected: (_) => setState(() => flightClass = c),
             );
           }).toList(),
@@ -139,94 +148,141 @@ class _PassengerClassDropdownState extends State<PassengerClassDropdown> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(maxWidth: 420),
-      margin: EdgeInsets.symmetric(vertical: 8),
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFF23262A),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromARGB((0.18 * 255).toInt(), 0, 0, 0),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'Passengers',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: 420),
+        margin: EdgeInsets.symmetric(vertical: 8),
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Color(0xFF23262A),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Color.fromARGB((0.18 * 255).toInt(), 0, 0, 0),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Passengers',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
-              ),
-              Spacer(),
-              if (widget.onClose != null)
-                IconButton(
-                  icon: Icon(Icons.close, color: Colors.white70),
-                  onPressed: widget.onClose,
+                Spacer(),
+                if (widget.onClose != null)
+                  IconButton(
+                    icon: Icon(Icons.close, color: Colors.white70),
+                    onPressed: widget.onClose,
+                  ),
+              ],
+            ),
+            SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildCounter(
+                      icon: Icons.person,
+                      label: 'Adults',
+                      subLabel: 'Age 12 and over',
+                      value: adults,
+                      onAdd: () => setState(() => adults++),
+                      onRemove: () =>
+                          setState(() => adults = adults > 1 ? adults - 1 : 1),
+                    ),
+                    _buildCounter(
+                      icon: Icons.child_care,
+                      label: 'Child',
+                      subLabel: 'Age 2-11',
+                      value: children,
+                      onAdd: () => setState(() => children++),
+                      onRemove: () => setState(
+                        () => children = children > 0 ? children - 1 : 0,
+                      ),
+                    ),
+                    _buildCounter(
+                      icon: Icons.baby_changing_station,
+                      label: 'Infant',
+                      subLabel: 'Below Age 2',
+                      value: infants,
+                      onAdd: () => setState(() => infants++),
+                      onRemove: () => setState(
+                        () => infants = infants > 0 ? infants - 1 : 0,
+                      ),
+                    ),
+                    SizedBox(height: 18),
+                    _buildCounter(
+                      icon: Icons.luggage,
+                      label: 'Cabin Bag',
+                      subLabel: 'Hand luggage',
+                      value: cabinBag,
+                      onAdd: () => setState(() => cabinBag++),
+                      onRemove: () => setState(
+                        () => cabinBag = cabinBag > 0 ? cabinBag - 1 : 0,
+                      ),
+                    ),
+                    _buildCounter(
+                      icon: Icons.work,
+                      label: 'Checked Bag',
+                      subLabel: 'Hold luggage',
+                      value: checkedBag,
+                      onAdd: () => setState(() => checkedBag++),
+                      onRemove: () => setState(
+                        () => checkedBag = checkedBag > 0 ? checkedBag - 1 : 0,
+                      ),
+                    ),
+                    SizedBox(height: 18),
+                    _buildClassSelector(),
+                  ],
                 ),
-            ],
-          ),
-          SizedBox(height: 8),
-          _buildCounter(
-            icon: Icons.person,
-            label: 'Adults',
-            subLabel: 'Age 12 and over',
-            value: adults,
-            onAdd: () => setState(() => adults++),
-            onRemove: () =>
-                setState(() => adults = adults > 1 ? adults - 1 : 1),
-          ),
-          _buildCounter(
-            icon: Icons.child_care,
-            label: 'Child',
-            subLabel: 'Age 2-11',
-            value: children,
-            onAdd: () => setState(() => children++),
-            onRemove: () =>
-                setState(() => children = children > 0 ? children - 1 : 0),
-          ),
-          _buildCounter(
-            icon: Icons.baby_changing_station,
-            label: 'Infant',
-            subLabel: 'Below Age 2',
-            value: infants,
-            onAdd: () => setState(() => infants++),
-            onRemove: () =>
-                setState(() => infants = infants > 0 ? infants - 1 : 0),
-          ),
-          SizedBox(height: 18),
-          _buildClassSelector(),
-          SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF223E8A),
-                padding: EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () {
-                widget.onDone(adults, children, infants, flightClass);
-                if (widget.onClose != null) widget.onClose!();
-              },
-              child: Text(
-                'DONE',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
             ),
-          ),
-        ],
+            SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Color(0xFF223E8A),
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () {
+                  widget.onDone(
+                    adults,
+                    children,
+                    infants,
+                    flightClass,
+                    cabinBag,
+                    checkedBag,
+                  );
+                  if (widget.onClose != null) widget.onClose!();
+                },
+                child: Text(
+                  'DONE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

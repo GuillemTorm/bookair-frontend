@@ -50,7 +50,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   void initState() {
     super.initState();
-    _searchFlights();
+    // Don't search flights automatically on init
   }
 
   @override
@@ -72,12 +72,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<void> _searchFlights([String? query]) async {
+    // Check if any filter is set
+    final searchTerm = (query ?? _searchController.text).trim();
+    final hasOrigin = _originController.text.trim().isNotEmpty;
+    final hasDates = _departureFrom != null || _departureTo != null;
+    final hasSearch = searchTerm.isNotEmpty;
+
+    if (!hasOrigin && !hasDates && !hasSearch) {
+      // No filters set, don't search
+      setState(() {
+        _searchResults = [];
+        _loadingFlights = false;
+        _flightError = null;
+      });
+      return;
+    }
+
     setState(() {
       _loadingFlights = true;
       _flightError = null;
     });
     try {
-      final searchTerm = (query ?? _searchController.text).trim();
       List<FlightPromotion> allResults = [];
       if (searchTerm.isNotEmpty) {
         // Search airports by name and fetch flights for each code
@@ -105,18 +120,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
           allResults.addAll(results);
         }
       } else {
-        // No search term: fetch all flights as before
+        // No search term: fetch flights with origin/date filters
         allResults = await fetchFlightPromotions(
           origin: _originController.text,
           departureFrom: _departureFrom,
           departureTo: _departureTo,
         );
       }
-      setState(() => _searchResults = _applyFilters(allResults, searchTerm));
+      if (mounted) {
+        setState(() => _searchResults = _applyFilters(allResults, searchTerm));
+      }
     } catch (error) {
-      setState(() => _flightError = error.toString());
+      if (mounted) {
+        setState(() => _flightError = error.toString());
+      }
     } finally {
-      setState(() => _loadingFlights = false);
+      if (mounted) {
+        setState(() => _loadingFlights = false);
+      }
     }
   }
 
@@ -275,7 +296,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         hasScrollBody: false,
         child: Center(
           child: Text(
-            'Try another keyword to see matching flights.',
+            _hasAnyFilter()
+                ? 'No flights found. Try adjusting your filters.'
+                : 'Set filters to search for flights.',
             style: TextStyle(color: Colors.white54),
             textAlign: TextAlign.center,
           ),
@@ -403,6 +426,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   String _formatDisplayDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  bool _hasAnyFilter() {
+    return _searchController.text.trim().isNotEmpty ||
+        _originController.text.trim().isNotEmpty ||
+        _departureFrom != null ||
+        _departureTo != null;
   }
 }
 

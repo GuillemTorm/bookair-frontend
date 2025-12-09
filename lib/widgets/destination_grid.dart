@@ -89,9 +89,11 @@ class _DestinationGridState extends State<DestinationGrid> {
       final Map<String, String> codeToCity = {};
       for (final code in allCodes) {
         try {
-          final name = await AirportSearchService.getAirportNameByCode(code);
-          if (name.isNotEmpty && name != code) {
-            codeToCity[code] = name;
+          final cityName = await AirportSearchService.getAirportNameByCode(
+            code,
+          );
+          if (cityName.isNotEmpty && cityName != code) {
+            codeToCity[code] = cityName;
           }
         } catch (_) {
           // Si falla una crida, simplement no afegeixem la ciutat

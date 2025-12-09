@@ -31,6 +31,7 @@ class FlightPromotion {
   });
 
   factory FlightPromotion.fromJson(Map<String, dynamic> json) {
+    print('DEBUG Flight JSON: $json');
     return FlightPromotion(
       id: (json['id'] ?? '').toString(),
       flightNumber: (json['flightNumber'] ?? '').toString(),
@@ -54,7 +55,7 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
   DateTime? departureFrom,
   DateTime? departureTo,
 }) async {
-  final uri = Uri.parse('{_apiBaseUrl}/search/flights');
+  final uri = Uri.parse('$_apiBaseUrl/search/flights');
   final params = <String, String>{};
   void addParam(String key, String? value) {
     if (value != null && value.trim().isNotEmpty) {

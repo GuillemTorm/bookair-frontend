@@ -80,7 +80,7 @@ class ProfileScreen extends StatelessWidget {
               Navigator.pushReplacementNamed(context, '/explore');
               break;
             case 2:
-              Navigator.pushReplacementNamed(context, '/orders');
+              Navigator.pushReplacementNamed(context, '/mybookings');
               break;
             case 3:
               Navigator.pushReplacementNamed(context, '/promo');

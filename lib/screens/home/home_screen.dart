@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/home_header.dart';
-import '../../widgets/booking_form.dart';
+import '../../widgets/booking_form_new.dart';
 import '../../widgets/destination_grid.dart';
 import '../../widgets/promo_card.dart';
 import '../../widgets/bottom_nav.dart';
@@ -58,14 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         key: ValueKey('bookingForm'),
                         children: [
                           SizedBox(height: 12),
-                          BookingForm(
-                            key: _bookingFormKey,
-                            onClose: () {
-                              setState(() {
-                                _showBookingForm = false;
-                              });
-                            },
-                          ),
+                          BookingFormNew(),
                           SizedBox(height: 18),
                         ],
                       )
