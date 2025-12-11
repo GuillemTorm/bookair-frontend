@@ -95,7 +95,7 @@ class _FlightPromotionsBookingPageState
       final userEmail = await authService.getUserEmail();
 
       final result = await BookingService.createBooking(
-        flightNumber: flight.flightNumber,
+        flight: flight,
         adults: widget.adults,
         children: widget.children,
         infants: widget.infants,

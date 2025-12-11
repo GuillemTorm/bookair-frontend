@@ -59,11 +59,9 @@ class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
     do {
       final pageParams = Map<String, String>.from(params);
       pageParams['page'] = page.toString();
-      final uri = Uri.http(
-        '192.168.1.83:8080',
-        '/api/search/flights',
-        pageParams,
-      );
+      final baseUrl = dotenv.env['API_BASE_URL'] ?? 'http://192.168.112.107:8080/api';
+      final cleanBase = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+      final uri = Uri.parse('$cleanBase/search/flights').replace(queryParameters: pageParams);
       final response = await http.get(uri);
       if (response.statusCode == 200) {
         final data = json.decode(response.body);

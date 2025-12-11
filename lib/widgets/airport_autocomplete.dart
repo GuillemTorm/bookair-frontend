@@ -22,8 +22,9 @@ class _AirportAutocompleteState extends State<AirportAutocomplete> {
   final TextEditingController _controller = TextEditingController();
   Future<List<Map<String, String>>> fetchSuggestions(String query) async {
     // Nova implementació: buscar aeroports per nom de ciutat
+    final String apiBaseUrl = dotenv.env['API_BASE_URL'] ?? 'http://192.168.112.107:8080/api';
     final url = Uri.parse(
-      'http://192.168.1.83:8080/api/search/airports/by-name?name=$query',
+      '$apiBaseUrl/search/airports/by-name?name=$query',
     );
     try {
       final response = await http.get(url).timeout(const Duration(seconds: 5));

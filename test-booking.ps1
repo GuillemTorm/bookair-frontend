@@ -27,7 +27,7 @@ $body = @{
 
 Write-Host 'Sending request...'
 try {
-    $response = Invoke-WebRequest -Uri 'http://192.168.1.83:8080/api/bookings' -Method Post -Headers $headers -Body $body
+    $response = Invoke-WebRequest -Uri 'http://192.168.1.181:8080/api/bookings' -Method Post -Headers $headers -Body $body
     Write-Host "Status: $($response.StatusCode)"
     Write-Host "Body: $($response.Content)"
 } catch {

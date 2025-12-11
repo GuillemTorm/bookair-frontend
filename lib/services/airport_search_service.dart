@@ -1,8 +1,15 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AirportSearchService {
-  static const String baseUrl = 'http://192.168.1.83:8080/api/search';
+  static String get baseUrl {
+    final envUrl = dotenv.env['API_BASE_URL']?.trim();
+    final base = (envUrl != null && envUrl.isNotEmpty) 
+        ? envUrl 
+        : 'http://192.168.112.107:8080/api';
+    return '$base/search';
+  }
 
   /// Search airports by name using backend Elasticsearch
   /// The backend returns results ordered by Elasticsearch relevance score
@@ -103,5 +110,18 @@ class AirportSearchService {
       print('Error fetching airport name by code: $e');
     }
     return code;
+  }
+  /// Get full airport details by code
+  static Future<Map<String, dynamic>?> getAirportDetails(String code) async {
+    final url = Uri.parse('$baseUrl/airports/by-code?code=$code');
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 5));
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+    } catch (e) {
+      print('Error fetching airport details by code: $e');
+    }
+    return null;
   }
 }

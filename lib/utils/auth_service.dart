@@ -29,6 +29,7 @@ class AuthService {
     return null;
   }
 
+  static const String userKey = 'user_data';
   static const String jwtKey = 'jwt_token';
 
   // Save JWT token to shared preferences
@@ -37,16 +38,33 @@ class AuthService {
     await prefs.setString(jwtKey, token);
   }
 
+  // Save full user object to shared preferences
+  Future<void> saveUser(Map<String, dynamic> user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(userKey, jsonEncode(user));
+  }
+
+  // Retrieve full user object from shared preferences
+  Future<Map<String, dynamic>?> getUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userStr = prefs.getString(userKey);
+    if (userStr != null) {
+      return jsonDecode(userStr);
+    }
+    return null;
+  }
+
   // Retrieve JWT token from shared preferences
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(jwtKey);
   }
 
-  // Remove JWT token from shared preferences
+  // Remove JWT token and user data from shared preferences
   Future<void> clearToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(jwtKey);
+    await prefs.remove(userKey);
   }
 
   // Get email from JWT token
@@ -88,6 +106,8 @@ class AuthService {
 
     // Default localhost
     urls.add('http://localhost:8080/api');
+    // Fallback specific IP
+    urls.add('http://192.168.112.107:8080/api');
 
     // If running on Android emulator, add emulator host mapping first
     try {
@@ -136,7 +156,29 @@ class AuthService {
           print('[AuthService] Extracted JWT: $jwt');
           if (jwt != null) {
             await saveToken(jwt);
-            print('[AuthService] Token saved successfully');
+            
+            // Fetch full user profile
+            try {
+              final userResponse = await http.get(
+                Uri.parse('$base/users/me'),
+                headers: {
+                  'Authorization': 'Bearer $jwt',
+                  'Content-Type': 'application/json',
+                },
+              );
+              if (userResponse.statusCode == 200) {
+                final userProfile = jsonDecode(userResponse.body);
+                await saveUser(userProfile);
+                print('[AuthService] User profile fetched and saved: $userProfile');
+                // Return the profile combined with token info if needed, or just the profile
+                // But the app might expect the login response structure. 
+                // Let's return the login response but ensure user data is saved.
+              } else {
+                print('[AuthService] Failed to fetch user profile: ${userResponse.statusCode}');
+              }
+            } catch (e) {
+              print('[AuthService] Error fetching user profile: $e');
+            }
           } else {
             print('[AuthService] WARNING: No token found in response!');
           }
@@ -171,6 +213,7 @@ class AuthService {
           final jwt = data['token'] ?? data['accessToken'];
           if (jwt != null) {
             await saveToken(jwt);
+            await saveUser(data);
           }
           return data;
         }

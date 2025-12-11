@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/flight_promotions_service.dart';
 import '../widgets/bottom_nav.dart';
+import '../services/booking_service.dart'; // ✅ NOVA importació
 
 class FlightDetailsScreen extends StatefulWidget {
   final FlightPromotion flight;
@@ -289,13 +290,10 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
     );
   }
 
+  // ✅ MODIFICAT: ara crida _handleCreateBooking en lloc de només mostrar un SnackBar
   Widget _buildSummaryFooter() {
     return ElevatedButton(
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Passenger and baggage info saved.')),
-        );
-      },
+      onPressed: _handleCreateBooking,
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.lightBlueAccent,
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -303,6 +301,50 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
       ),
       child: const Text('Save passenger info'),
     );
+  }
+
+  // ✅ NOVA funció: fa el POST al backend amb BookingService
+  Future<void> _handleCreateBooking() async {
+    try {
+      // TODO: substitueix aquest passatger dummy per les dades reals del formulari
+      final List<Map<String, dynamic>> passengers = [
+        {
+          'firstName': 'Joan',
+          'lastName': 'Test',
+          'documentNumber': '12345678A',
+          'documentType': 'ID_CARD',
+          'birthDate': '1990-01-01',
+          'type': 'ADULT',
+        },
+      ];
+
+      final booking = await BookingService.createBooking(
+        flight: widget.flight,
+        adults: _adults,
+        children: _children,
+        infants: _infants,
+        cabinBag: _carryOns,
+        checkedBag: _checkedBags,
+        passengers: passengers,
+        contactEmail: 'joan.test@example.com',
+        contactPhone: '+34600000000',
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Booking creat correctament (id: ${booking['id'] ?? 'sense id'})',
+          ),
+        ),
+      );
+
+      // Opcional: navegar a la pantalla de reserves
+      // Navigator.pushReplacementNamed(context, '/mybookings');
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error creant el booking: $e')),
+      );
+    }
   }
 
   Widget _buildBagStat({

@@ -1,7 +1,7 @@
 # Reindex airports from SQL to Elasticsearch
 Write-Host "Starting airport reindex..." -ForegroundColor Cyan
 
-$uri = 'http://192.168.1.83:8080/api/admin/reindex-airports'
+$uri = 'http://192.168.1.181:8080/api/admin/reindex-airports'
 
 try {
     $resp = Invoke-RestMethod -Uri $uri -Method Post -Headers @{'Content-Type' = 'application/json'}
@@ -18,7 +18,7 @@ Start-Sleep -Seconds 2
 Write-Host ""
 Write-Host "Verifying reindex..." -ForegroundColor Cyan
 
-$verifyUri = 'http://192.168.1.83:8080/api/routes/origins'
+$verifyUri = 'http://192.168.1.181:8080/api/routes/origins'
 
 try {
     $verifyResp = Invoke-RestMethod -Uri $verifyUri -Method Get

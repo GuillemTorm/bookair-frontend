@@ -13,7 +13,7 @@ class RouteService {
       }
       return url;
     }
-    return 'http://192.168.1.83:8080';
+    return 'http://192.168.112.107:8080';
   }
 
   /// Cerca aeroports origen per text (amb Elasticsearch)

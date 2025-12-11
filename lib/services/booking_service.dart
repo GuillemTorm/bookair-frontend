@@ -1,18 +1,26 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'flight_promotions_service.dart';
+import '../utils/auth_service.dart';
+import 'airport_search_service.dart';
 
 class BookingService {
   static String get _apiBaseUrl {
-    const envUrl = String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://192.168.1.83:8080',
-    );
-    return envUrl.replaceFirst(RegExp(r'/+$'), '');
+    final envUrl = dotenv.env['API_BASE_URL']?.trim();
+    if (envUrl != null && envUrl.isNotEmpty) {
+      String url = envUrl.replaceFirst(RegExp(r'/+$'), '');
+      if (url.endsWith('/api')) {
+        url = url.substring(0, url.length - 4);
+      }
+      return url;
+    }
+    return 'http://192.168.112.107:8080';
   }
 
   static Future<Map<String, dynamic>> createBooking({
-    required String flightNumber,
+    required FlightPromotion flight, // Changed to accept FlightPromotion object
     required int adults,
     required int children,
     required int infants,
@@ -23,31 +31,46 @@ class BookingService {
     String? contactPhone,
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('jwt_token');
+      final authService = AuthService(); // Instantiate AuthService
+      final token = await authService.getToken();
+      var user = await authService.getUser();
 
-      if (token == null) {
-        throw Exception('No authentication token found. Please login.');
+      if (token == null || user == null) {
+        throw Exception('No authentication token or user found. Please login.');
+      }
+
+      // Check if user profile is incomplete (missing ID) and fetch it if needed
+      if (user['id'] == null) {
+        print('User profile incomplete (missing ID), fetching from backend...');
+        final response = await authService.getProtected('users/me');
+        if (response != null && response.statusCode == 200) {
+          final fullProfile = jsonDecode(response.body);
+          print('Fetched full user profile: $fullProfile');
+          user = fullProfile;
+          await authService.saveUser(user!); // Save for future use
+        } else {
+          print('Failed to fetch user profile. Status: ${response?.statusCode}');
+        }
+      }
+
+      // Use flight.id directly (it might be a string or int, but we send it as is)
+      final flightId = flight.id;
+      if (flightId.isEmpty || flightId == '0') {
+        print('WARNING: Flight ID is empty or 0: ${flight.id}');
       }
 
       final url = Uri.parse('$_apiBaseUrl/api/bookings');
 
+      // Construct the simplified body required by the backend
       final body = {
-        'flightNumber': flightNumber,
-        'adults': adults,
-        'children': children,
-        'infants': infants,
-        'cabinBag': cabinBag,
-        'checkedBag': checkedBag,
-        'passengers': passengers,
-        if (contactEmail != null) 'contactEmail': contactEmail,
-        if (contactPhone != null) 'contactPhone': contactPhone,
+        "flightId": flightId,
+        "contactEmail": contactEmail ?? user['email'],
+        "contactPhone": contactPhone ?? user['phone'],
+        "passengers": passengers
       };
 
-      print('Creating booking: ${jsonEncode(body)}');
+      print('Creating booking with simplified body: ${jsonEncode(body)}');
       print('DEBUG: Sending to URL: $url');
-      print('DEBUG: Token (first 20 chars): ${token.substring(0, 20)}...');
-      print('DEBUG: Full token: $token');
 
       final response = await http.post(
         url,
