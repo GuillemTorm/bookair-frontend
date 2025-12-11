@@ -92,7 +92,8 @@ class _FlightPromotionsBookingPageState
 
       // Get user email for contact
       final authService = AuthService();
-      final userEmail = await authService.getUserEmail();
+      final user = await authService.getUser();
+      final userEmail = user?['email'];
 
       final result = await BookingService.createBooking(
         flight: flight,

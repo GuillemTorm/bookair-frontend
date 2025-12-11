@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/flight_promotions_service.dart';
 import '../widgets/bottom_nav.dart';
-import '../services/booking_service.dart'; // ✅ NOVA importació
+import '../services/booking_service.dart';
+import '../utils/auth_service.dart';
 
 class FlightDetailsScreen extends StatefulWidget {
   final FlightPromotion flight;
@@ -306,11 +307,15 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
   // ✅ NOVA funció: fa el POST al backend amb BookingService
   Future<void> _handleCreateBooking() async {
     try {
+      final authService = AuthService();
+      final user = await authService.getUser();
+      final userEmail = user?['email'];
+
       // TODO: substitueix aquest passatger dummy per les dades reals del formulari
       final List<Map<String, dynamic>> passengers = [
         {
-          'firstName': 'Joan',
-          'lastName': 'Test',
+          'firstName': user?['firstName'] ?? 'Guest',
+          'lastName': user?['lastName'] ?? 'User',
           'documentNumber': '12345678A',
           'documentType': 'ID_CARD',
           'birthDate': '1990-01-01',
@@ -326,8 +331,8 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
         cabinBag: _carryOns,
         checkedBag: _checkedBags,
         passengers: passengers,
-        contactEmail: 'joan.test@example.com',
-        contactPhone: '+34600000000',
+        contactEmail: userEmail,
+        contactPhone: user?['phone'],
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
