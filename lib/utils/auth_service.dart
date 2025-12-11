@@ -172,4 +172,99 @@ class AuthService {
     }
     return null;
   }
+  Future<Map<String, dynamic>?> updateUser(Map<String, dynamic> userData) async {
+    final base = AppConfig.apiBaseUrl;
+    final token = await getToken();
+    if (token == null) return null;
+
+    try {
+      print('[AuthService] updating user profile at $base/users/me');
+      final response = await http.patch(
+        Uri.parse('$base/users/me'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(userData),
+      );
+
+      print('[AuthService] response ${response.statusCode} from $base/users/me');
+
+      if (response.statusCode == 200) {
+        final updatedUser = jsonDecode(response.body);
+        await saveUser(updatedUser);
+        return updatedUser;
+      } else {
+        print('[AuthService] Failed to update user: ${response.body}');
+      }
+    } catch (e) {
+      print('[AuthService] error updating user: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> updateEmail(String newEmail) async {
+    final base = AppConfig.apiBaseUrl;
+    final token = await getToken();
+    if (token == null) return null;
+
+    try {
+      print('[AuthService] updating email at $base/users/me/email');
+      final response = await http.put(
+        Uri.parse('$base/users/me/email'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'email': newEmail}),
+      );
+
+      print('[AuthService] response ${response.statusCode} from $base/users/me/email');
+
+      if (response.statusCode == 200) {
+        final updatedUser = jsonDecode(response.body);
+        await saveUser(updatedUser);
+        return updatedUser;
+      } else {
+        print('[AuthService] Failed to update email: ${response.body}');
+      }
+    } catch (e) {
+      print('[AuthService] error updating email: $e');
+    }
+    return null;
+  }
+
+  Future<bool> updatePassword(String newPassword) async {
+    final base = AppConfig.apiBaseUrl;
+    final token = await getToken();
+    if (token == null) return false;
+
+    try {
+      print('[AuthService] updating password at $base/users/me/password');
+      final response = await http.put(
+        Uri.parse('$base/users/me/password'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'password': newPassword}),
+      );
+
+      print('[AuthService] response ${response.statusCode} from $base/users/me/password');
+
+      if (response.statusCode == 204) {
+        return true;
+      } else {
+        print('[AuthService] Failed to update password: ${response.body}');
+      }
+    } catch (e) {
+      print('[AuthService] error updating password: $e');
+    }
+    return false;
+  }
+
+  Future<bool> verifyPassword(String email, String password) async {
+    final result = await login(email, password);
+    return result != null;
+  }
 }
