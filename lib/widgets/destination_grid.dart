@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../services/airport_search_service.dart';
+import '../config/app_config.dart';
 
 import '../screens/destination_flights_screen.dart';
 
@@ -70,7 +71,7 @@ class _DestinationGridState extends State<DestinationGrid> {
 
   Future<void> _fetchCities() async {
     try {
-      final apiBase = dotenv.env['API_BASE_URL'] ?? '';
+      final apiBase = AppConfig.apiBaseUrl;
       // 1. Get all flights
       final flightsResp = await http.get(Uri.parse('$apiBase/search/flights'));
       if (flightsResp.statusCode != 200) throw Exception('Flights error');

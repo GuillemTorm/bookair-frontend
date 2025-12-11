@@ -1,15 +1,10 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../config/app_config.dart';
 
 class AirportSearchService {
-  static String get baseUrl {
-    final envUrl = dotenv.env['API_BASE_URL']?.trim();
-    final base = (envUrl != null && envUrl.isNotEmpty) 
-        ? envUrl 
-        : 'http://192.168.112.107:8080/api';
-    return '$base/search';
-  }
+  static String get baseUrl => '${AppConfig.apiBaseUrl}/search';
 
   /// Search airports by name using backend Elasticsearch
   /// The backend returns results ordered by Elasticsearch relevance score

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
+import '../config/app_config.dart';
 
 class AirportAutocomplete extends StatefulWidget {
   final Function(String code, String name) onSelected;
@@ -22,9 +23,8 @@ class _AirportAutocompleteState extends State<AirportAutocomplete> {
   final TextEditingController _controller = TextEditingController();
   Future<List<Map<String, String>>> fetchSuggestions(String query) async {
     // Nova implementació: buscar aeroports per nom de ciutat
-    final String apiBaseUrl = dotenv.env['API_BASE_URL'] ?? 'http://192.168.112.107:8080/api';
     final url = Uri.parse(
-      '$apiBaseUrl/search/airports/by-name?name=$query',
+      '${AppConfig.apiBaseUrl}/search/airports/by-name?name=$query',
     );
     try {
       final response = await http.get(url).timeout(const Duration(seconds: 5));

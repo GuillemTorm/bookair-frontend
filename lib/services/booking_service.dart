@@ -5,19 +5,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'flight_promotions_service.dart';
 import '../utils/auth_service.dart';
 import 'airport_search_service.dart';
+import '../config/app_config.dart';
 
 class BookingService {
-  static String get _apiBaseUrl {
-    final envUrl = dotenv.env['API_BASE_URL']?.trim();
-    if (envUrl != null && envUrl.isNotEmpty) {
-      String url = envUrl.replaceFirst(RegExp(r'/+$'), '');
-      if (url.endsWith('/api')) {
-        url = url.substring(0, url.length - 4);
-      }
-      return url;
-    }
-    return 'http://192.168.112.107:8080';
-  }
 
   static Future<Map<String, dynamic>> createBooking({
     required FlightPromotion flight, // Changed to accept FlightPromotion object
@@ -53,17 +43,17 @@ class BookingService {
         }
       }
 
-      // Use flight.id directly (it might be a string or int, but we send it as is)
-      final flightId = flight.id;
-      if (flightId.isEmpty || flightId == '0') {
-        print('WARNING: Flight ID is empty or 0: ${flight.id}');
+      // Use flight.flightNumber as expected by the backend
+      final flightNumber = flight.flightNumber;
+      if (flightNumber.isEmpty) {
+        print('WARNING: Flight Number is empty: ${flight.flightNumber}');
       }
 
-      final url = Uri.parse('$_apiBaseUrl/api/bookings');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/bookings');
 
       // Construct the simplified body required by the backend
       final body = {
-        "flightId": flightId,
+        "flightNumber": flightNumber,
         "contactEmail": contactEmail ?? user['email'],
         "contactPhone": contactPhone ?? user['phone'],
         "passengers": passengers
@@ -116,7 +106,7 @@ class BookingService {
         throw Exception('No authentication token found. Please login.');
       }
 
-      final url = Uri.parse('$_apiBaseUrl/api/bookings');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/bookings');
 
       final response = await http.get(
         url,

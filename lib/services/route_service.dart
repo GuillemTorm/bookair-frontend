@@ -1,20 +1,9 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../config/app_config.dart';
 
 class RouteService {
-  static String get _apiBaseUrl {
-    final envUrl = dotenv.env['API_BASE_URL']?.trim();
-    if (envUrl != null && envUrl.isNotEmpty) {
-      // Remove trailing slashes and /api suffix if present
-      String url = envUrl.replaceFirst(RegExp(r'/+$'), '');
-      if (url.endsWith('/api')) {
-        url = url.substring(0, url.length - 4);
-      }
-      return url;
-    }
-    return 'http://192.168.112.107:8080';
-  }
 
   /// Cerca aeroports origen per text (amb Elasticsearch)
   static Future<List<String>> searchOrigins(
@@ -23,7 +12,7 @@ class RouteService {
   }) async {
     try {
       final url = Uri.parse(
-        '$_apiBaseUrl/api/routes/search/origins?q=$searchText&limit=$limit',
+        '${AppConfig.apiBaseUrl}/routes/search/origins?q=$searchText&limit=$limit',
       );
       print('DEBUG: Searching origins: $url');
       final response = await http.get(url).timeout(const Duration(seconds: 10));
@@ -60,7 +49,7 @@ class RouteService {
 
     try {
       final url = Uri.parse(
-        '$_apiBaseUrl/api/routes/search/destinations?origin=$originCode&q=$searchText&limit=$limit',
+        '${AppConfig.apiBaseUrl}/routes/search/destinations?origin=$originCode&q=$searchText&limit=$limit',
       );
       print('DEBUG: Searching destinations: $url');
       final response = await http.get(url).timeout(const Duration(seconds: 10));

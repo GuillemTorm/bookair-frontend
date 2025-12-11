@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import '../config/app_config.dart';
 
 class FlightPromotion {
   final String id;
@@ -55,7 +56,7 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
   DateTime? departureFrom,
   DateTime? departureTo,
 }) async {
-  final uri = Uri.parse('$_apiBaseUrl/search/flights');
+  final uri = Uri.parse('${AppConfig.apiBaseUrl}/search/flights');
   final params = <String, String>{};
   void addParam(String key, String? value) {
     if (value != null && value.trim().isNotEmpty) {
@@ -105,7 +106,7 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
     page++;
   } while (page < totalPages);
   print(
-    'Total vols trobats a fetchFlightPromotions: [32m${allPromos.length}[0m',
+    'Total vols trobats a fetchFlightPromotions:  [32m${allPromos.length} [0m',
   );
   return allPromos;
 }
@@ -126,13 +127,3 @@ List<dynamic> _extractListPayload(dynamic decoded) {
   }
   return [];
 }
-
-String get _apiBaseUrl {
-  final envUrl = dotenv.env['API_BASE_URL']?.trim();
-  if (envUrl != null && envUrl.isNotEmpty) {
-    return envUrl.replaceFirst(RegExp(r'/+$'), '');
-  }
-  return _defaultApiBase;
-}
-
-const String _defaultApiBase = 'http://192.168.112.107:8080/api';
