@@ -65,8 +65,8 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
   }
 
   addParam('q', query);
-  addParam('origin', origin);
-  addParam('destination', destination);
+  addParam('originCode', origin);
+  addParam('destinationCode', destination);
   String formatDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   if (departureFrom != null) {

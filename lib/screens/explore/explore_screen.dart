@@ -71,7 +71,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
     });
   }
 
+  int _searchGeneration = 0;
+
   Future<void> _searchFlights([String? query]) async {
+    final int currentGeneration = ++_searchGeneration;
+
     // Check if any filter is set
     final searchTerm = (query ?? _searchController.text).trim();
     final hasOrigin = _originController.text.trim().isNotEmpty;
@@ -80,22 +84,50 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     if (!hasOrigin && !hasDates && !hasSearch) {
       // No filters set, don't search
-      setState(() {
-        _searchResults = [];
-        _loadingFlights = false;
-        _flightError = null;
-      });
+      if (mounted && currentGeneration == _searchGeneration) {
+        setState(() {
+          _searchResults = [];
+          _loadingFlights = false;
+          _flightError = null;
+        });
+      }
       return;
     }
 
-    setState(() {
-      _loadingFlights = true;
-      _flightError = null;
-    });
+    if (mounted && currentGeneration == _searchGeneration) {
+      setState(() {
+        _loadingFlights = true;
+        _flightError = null;
+      });
+    }
+
     try {
       List<FlightPromotion> allResults = [];
       if (searchTerm.isNotEmpty) {
-        // Search airports by name and fetch flights for each code
+        // 1. Generic Search (Flight Number, etc.)
+        try {
+          if (currentGeneration != _searchGeneration) return;
+          var genericResults = await fetchFlightPromotions(
+            query: searchTerm,
+            origin: _originController.text,
+            departureFrom: _departureFrom,
+            departureTo: _departureTo,
+          );
+          
+          // Client-side filtering to handle backend ignoring 'q' parameter
+          // or to ensure relevance
+          final lowerTerm = searchTerm.toLowerCase();
+          genericResults = genericResults.where((flight) {
+            return flight.flightNumber.toLowerCase().contains(lowerTerm) ||
+                   flight.airline.toLowerCase().contains(lowerTerm);
+          }).toList();
+
+          allResults.addAll(genericResults);
+        } catch (e) {
+          print('Generic search error: $e');
+        }
+
+        // 2. Search airports by name and fetch flights for each code
         final airports = await AirportSearchService.searchAirportsByName(
           searchTerm,
         );
@@ -103,22 +135,41 @@ class _ExploreScreenState extends State<ExploreScreen> {
             .where((a) => a['code'] != null && a['code']!.isNotEmpty)
             .map((a) => a['code']!)
             .toList();
-        if (codes.isEmpty) {
-          setState(() {
-            _searchResults = [];
-            _flightError = 'No airports found for "$searchTerm"';
-          });
+        
+        // If we found airport codes, fetch flights for them
+        if (codes.isNotEmpty) {
+          for (final code in codes) {
+            if (currentGeneration != _searchGeneration) return; // Optimization
+            final results = await fetchFlightPromotions(
+              origin: _originController.text,
+              destination: code,
+              departureFrom: _departureFrom,
+              departureTo: _departureTo,
+            );
+            allResults.addAll(results);
+          }
+        }
+
+        // If both searches failed (empty results and no airports found), show error
+        if (allResults.isEmpty && codes.isEmpty) {
+           if (mounted && currentGeneration == _searchGeneration) {
+            setState(() {
+              _searchResults = [];
+              _flightError = 'No flights or airports found for "$searchTerm"';
+            });
+          }
           return;
         }
-        for (final code in codes) {
-          final results = await fetchFlightPromotions(
-            origin: _originController.text,
-            destination: code,
-            departureFrom: _departureFrom,
-            departureTo: _departureTo,
-          );
-          allResults.addAll(results);
+
+        // Deduplicate results based on ID
+        final seenIds = <String>{};
+        final uniqueResults = <FlightPromotion>[];
+        for (var flight in allResults) {
+          if (seenIds.add(flight.id)) {
+            uniqueResults.add(flight);
+          }
         }
+        allResults = uniqueResults;
       } else {
         // No search term: fetch flights with origin/date filters
         allResults = await fetchFlightPromotions(
@@ -127,51 +178,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
           departureTo: _departureTo,
         );
       }
-      if (mounted) {
-        setState(() => _searchResults = _applyFilters(allResults, searchTerm));
+      if (mounted && currentGeneration == _searchGeneration) {
+        setState(() => _searchResults = allResults);
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && currentGeneration == _searchGeneration) {
         setState(() => _flightError = error.toString());
       }
     } finally {
-      if (mounted) {
+      if (mounted && currentGeneration == _searchGeneration) {
         setState(() => _loadingFlights = false);
       }
     }
-  }
-
-  List<FlightPromotion> _applyFilters(
-    List<FlightPromotion> results,
-    String? query,
-  ) {
-    final term = (query ?? '').trim().toLowerCase();
-    final originTerm = _originController.text.trim().toLowerCase();
-    return results.where((flight) {
-      if (originTerm.isNotEmpty &&
-          flight.originCode.toLowerCase() != originTerm) {
-        return false;
-      }
-      if (_departureFrom != null || _departureTo != null) {
-        final parsed = DateTime.tryParse(flight.departureTime);
-        if (parsed == null) return false;
-        if (_departureFrom != null && parsed.isBefore(_departureFrom!)) {
-          return false;
-        }
-        if (_departureTo != null && parsed.isAfter(_departureTo!)) {
-          return false;
-        }
-      }
-      if (term.isEmpty) return true;
-      return <String>[
-        flight.flightNumber,
-        flight.originCode,
-        flight.destinationCode,
-        flight.airline,
-        flight.aircraftType,
-        flight.terminal,
-      ].any((value) => value.toLowerCase().contains(term));
-    }).toList();
   }
 
   Future<void> _pickDate({required bool isStart}) async {
@@ -386,19 +404,77 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 Icon(Icons.push_pin, size: 16, color: Colors.white),
                 SizedBox(width: 6),
                 Expanded(
-                  child: TextField(
-                    controller: _originController,
-                    textCapitalization: TextCapitalization.characters,
-                    style: TextStyle(color: Colors.white, fontSize: 12),
-                    onChanged: (_) => _scheduleSearch(),
-                    decoration: InputDecoration.collapsed(
-                      hintText: 'Origin',
-                      hintStyle: TextStyle(
-                        color: Colors.white,
-                        letterSpacing: 1.2,
-                        fontSize: 12,
-                      ),
-                    ),
+                  child: Autocomplete<String>(
+                    optionsBuilder: (TextEditingValue textEditingValue) async {
+                      if (textEditingValue.text.isEmpty) {
+                        return const Iterable<String>.empty();
+                      }
+                      final results = await AirportSearchService.searchAirportsByName(
+                        textEditingValue.text,
+                      );
+                      return results.map((e) => '${e['name']} (${e['code']})');
+                    },
+                    onSelected: (String selection) {
+                      final codeMatch = RegExp(r'\(([^)]+)\)$').firstMatch(selection);
+                      final code = codeMatch?.group(1) ?? selection;
+                      _originController.text = code;
+                      _scheduleSearch();
+                    },
+                    fieldViewBuilder: (
+                      context,
+                      controller,
+                      focusNode,
+                      onFieldSubmitted,
+                    ) {
+                      if (controller.text != _originController.text) {
+                        controller.text = _originController.text;
+                      }
+                      return TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        textCapitalization: TextCapitalization.characters,
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        onChanged: (value) {
+                          _originController.text = value;
+                          _scheduleSearch();
+                        },
+                        decoration: InputDecoration.collapsed(
+                          hintText: 'Origin',
+                          hintStyle: TextStyle(
+                            color: Colors.white,
+                            letterSpacing: 1.2,
+                            fontSize: 12,
+                          ),
+                        ),
+                      );
+                    },
+                    optionsViewBuilder: (context, onSelected, options) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: Material(
+                          elevation: 4,
+                          color: const Color(0xFF1E2329),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 200),
+                            child: ListView.builder(
+                              padding: EdgeInsets.zero,
+                              shrinkWrap: true,
+                              itemCount: options.length,
+                              itemBuilder: (context, index) {
+                                final option = options.elementAt(index);
+                                return ListTile(
+                                  title: Text(
+                                    option,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                  onTap: () => onSelected(option),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

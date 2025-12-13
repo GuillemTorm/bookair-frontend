@@ -158,7 +158,7 @@ class _FlightPromotionsBookingPageState
         departureTo: widget.departureDate,
       );
 
-      if (results.isEmpty) {
+      if (results.isEmpty && widget.departureDate != null) {
         // No flights for exact date, search ±7 days
         final DateTime dateFrom = widget.departureDate!.subtract(
           Duration(days: 7),

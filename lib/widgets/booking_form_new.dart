@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'passenger_class_dropdown.dart';
+import '../services/airport_search_service.dart';
 import '../services/route_service.dart';
 import '../screens/flight_promotions_booking_page.dart';
 
@@ -59,9 +60,8 @@ class _BookingFormNewState extends State<BookingFormNew> {
       'DEBUG: origin=$selectedOriginCode, destination=$selectedDestinationCode, departureDate=$departureDate',
     );
 
-    if (selectedOriginCode == null ||
-        selectedDestinationCode == null ||
-        departureDate == null) {
+    if (_originController.text.isEmpty ||
+        _destinationController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill all required fields')),
       );
@@ -72,13 +72,13 @@ class _BookingFormNewState extends State<BookingFormNew> {
       context,
       MaterialPageRoute(
         builder: (context) => FlightPromotionsBookingPage(
-          fromCode: selectedOriginCode!,
-          fromName: selectedOrigin?.split('(')[0].trim() ?? selectedOriginCode!,
-          toCode: selectedDestinationCode!,
+          fromCode: selectedOriginCode ?? _originController.text,
+          fromName: selectedOrigin?.split('(')[0].trim() ?? _originController.text,
+          toCode: selectedDestinationCode ?? _destinationController.text,
           toName:
               selectedDestination?.split('(')[0].trim() ??
-              selectedDestinationCode!,
-          departureDate: departureDate!,
+              _destinationController.text,
+          departureDate: departureDate,
           adults: adults,
           children: children,
           infants: infants,
@@ -169,10 +169,10 @@ class _BookingFormNewState extends State<BookingFormNew> {
                   if (textEditingValue.text.isEmpty) {
                     return const Iterable<String>.empty();
                   }
-                  return await RouteService.searchOrigins(
+                  final results = await AirportSearchService.searchAirportsByName(
                     textEditingValue.text,
-                    limit: 10,
                   );
+                  return results.map((e) => '${e['name']} (${e['code']})');
                 },
                 onSelected: (String selection) {
                   setState(() {
@@ -243,14 +243,20 @@ class _BookingFormNewState extends State<BookingFormNew> {
               const SizedBox(height: 8),
               Autocomplete<String>(
                 optionsBuilder: (TextEditingValue textEditingValue) async {
-                  if (selectedOriginCode == null) {
+                  if (textEditingValue.text.isEmpty) {
                     return const Iterable<String>.empty();
                   }
-                  return await RouteService.searchDestinations(
-                    selectedOriginCode!,
+                  if (selectedOriginCode != null) {
+                    return await RouteService.searchDestinations(
+                      selectedOriginCode!,
+                      textEditingValue.text,
+                      limit: 10,
+                    );
+                  }
+                  final results = await AirportSearchService.searchAirportsByName(
                     textEditingValue.text,
-                    limit: 10,
                   );
+                  return results.map((e) => '${e['name']} (${e['code']})');
                 },
                 onSelected: (String selection) {
                   setState(() {
@@ -267,12 +273,9 @@ class _BookingFormNewState extends State<BookingFormNew> {
                       return TextField(
                         controller: controller,
                         focusNode: focusNode,
-                        enabled: selectedOriginCode != null,
                         style: const TextStyle(color: Colors.white),
                         decoration: InputDecoration(
-                          hintText: selectedOriginCode == null
-                              ? 'Primer selecciona origen'
-                              : 'Escriu per cercar destinació',
+                          hintText: 'Escriu per cercar destinació',
                           hintStyle: const TextStyle(color: Colors.white54),
                           filled: true,
                           fillColor: const Color(0xFF181A20),
