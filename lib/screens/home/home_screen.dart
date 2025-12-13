@@ -4,6 +4,7 @@ import '../../widgets/booking_form_new.dart';
 import '../../widgets/destination_grid.dart';
 import '../../widgets/promo_card.dart';
 import '../../widgets/bottom_nav.dart';
+import '../../widgets/world_map_section.dart';
 
 class HomeScreen extends StatefulWidget {
   final Map<String, dynamic>? user;
@@ -74,6 +75,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               SizedBox(height: 12),
               DestinationGrid(),
+              SizedBox(height: 18),
+              WorldMapSection(),
               SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -46,6 +46,29 @@ class _FlightPromotionsBookingPageState
   List<FlightPromotion> promotions = [];
   bool loading = true;
   bool showingAlternativeDates = false;
+  String _sortOption = 'price_asc'; // 'price_asc', 'price_desc', 'date_asc'
+
+  void _sortPromotions() {
+    if (promotions.isEmpty) return;
+
+    setState(() {
+      switch (_sortOption) {
+        case 'price_asc':
+          promotions.sort((a, b) => a.price.compareTo(b.price));
+          break;
+        case 'price_desc':
+          promotions.sort((a, b) => b.price.compareTo(a.price));
+          break;
+        case 'date_asc':
+          promotions.sort((a, b) {
+            final dateA = DateTime.parse(a.departureTime);
+            final dateB = DateTime.parse(b.departureTime);
+            return dateA.compareTo(dateB);
+          });
+          break;
+      }
+    });
+  }
 
   Future<void> _makeReservation(FlightPromotion flight) async {
     try {
@@ -177,12 +200,14 @@ class _FlightPromotionsBookingPageState
           loading = false;
           showingAlternativeDates = true;
         });
+        _sortPromotions();
       } else {
         setState(() {
           promotions = results;
           loading = false;
           showingAlternativeDates = false;
         });
+        _sortPromotions();
       }
     } catch (e) {
       print('Error fetching promotions: $e');
@@ -235,6 +260,47 @@ class _FlightPromotionsBookingPageState
                   child: Text(
                     '${widget.cabinBag > 0 ? '${widget.cabinBag} Cabin Bag (${widget.cabinBag * 20}€)' : ''}${widget.cabinBag > 0 && widget.checkedBag > 0 ? ', ' : ''}${widget.checkedBag > 0 ? '${widget.checkedBag} Checked Bag (${widget.checkedBag * 30}€)' : ''}',
                     style: TextStyle(color: Colors.white54),
+                  ),
+                ),
+              SizedBox(height: 16),
+              // Sort Dropdown
+              if (promotions.isNotEmpty)
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Color(0xFF181A20),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _sortOption,
+                      dropdownColor: Color(0xFF181A20),
+                      icon: Icon(Icons.sort, color: Colors.white70),
+                      style: TextStyle(color: Colors.white),
+                      onChanged: (String? newValue) {
+                        if (newValue != null) {
+                          setState(() {
+                            _sortOption = newValue;
+                            _sortPromotions();
+                          });
+                        }
+                      },
+                      items: [
+                        DropdownMenuItem(
+                          value: 'price_asc',
+                          child: Text('Price: Low to High'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'price_desc',
+                          child: Text('Price: High to Low'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'date_asc',
+                          child: Text('Date: Earliest First'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               SizedBox(height: 16),
