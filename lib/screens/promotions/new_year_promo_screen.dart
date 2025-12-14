@@ -3,6 +3,7 @@ import '../../services/flight_promotions_service.dart';
 import '../../services/airport_search_service.dart';
 import '../../widgets/flight_booking_result_card.dart';
 import '../../widgets/bottom_nav.dart';
+import '../flight_details_screen.dart';
 
 class NewYearPromoScreen extends StatefulWidget {
   const NewYearPromoScreen({Key? key}) : super(key: key);
@@ -287,10 +288,18 @@ class _NewYearPromoScreenState extends State<NewYearPromoScreen> {
                                 flight: flight,
                                 totalPrice: flight.price, // Base price for 1 adult
                                 onReserve: () {
-                                  // Navigate to booking page with pre-filled details
-                                  // For now, just show a snackbar or similar
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Select a flight to proceed to booking')),
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FlightDetailsScreen(
+                                        flight: flight,
+                                        initialAdults: 1,
+                                        initialChildren: 0,
+                                        initialInfants: 0,
+                                        initialCheckedBags: 1,
+                                        initialCarryOns: 1,
+                                      ),
+                                    ),
                                   );
                                 },
                               );
