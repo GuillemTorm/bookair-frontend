@@ -3,6 +3,7 @@ import '../services/flight_promotions_service.dart';
 import '../widgets/bottom_nav.dart';
 import '../services/booking_service.dart';
 import '../utils/auth_service.dart';
+import '../services/airport_search_service.dart';
 
 class FlightDetailsScreen extends StatefulWidget {
   final FlightPromotion flight;
@@ -40,6 +41,9 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
   late int _checkedBags;
   late int _carryOns;
 
+  String _originName = '';
+  String _destinationName = '';
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +52,28 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
     _infants = widget.initialInfants;
     _checkedBags = widget.initialCheckedBags;
     _carryOns = widget.initialCarryOns;
+    _originName = widget.flight.originCode;
+    _destinationName = widget.flight.destinationCode;
+    _fetchCityNames();
+  }
+
+  Future<void> _fetchCityNames() async {
+    try {
+      final origin = await AirportSearchService.getAirportNameByCode(
+        widget.flight.originCode,
+      );
+      final destination = await AirportSearchService.getAirportNameByCode(
+        widget.flight.destinationCode,
+      );
+      if (mounted) {
+        setState(() {
+          _originName = origin;
+          _destinationName = destination;
+        });
+      }
+    } catch (e) {
+      print('Error fetching city names: $e');
+    }
   }
 
   double get _childFare => widget.flight.price * _childMultiplier;
@@ -148,7 +174,7 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${widget.flight.originCode} → ${widget.flight.destinationCode}',
+            '${_formatCityName(_originName, widget.flight.originCode)} → ${_formatCityName(_destinationName, widget.flight.destinationCode)}',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 20,
@@ -436,6 +462,13 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
       Navigator.pushReplacementNamed(context, '/profile');
       return;
     }
+  }
+
+  String _formatCityName(String name, String code) {
+    if (name.toLowerCase() == 'unknown' || name.isEmpty || name == code) {
+      return code;
+    }
+    return '$name ($code)';
   }
 }
 

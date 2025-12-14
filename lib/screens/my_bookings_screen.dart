@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav.dart';
 import '../services/booking_service.dart';
+import '../services/airport_search_service.dart';
 import 'package:intl/intl.dart';
 
 class MyBookingsScreen extends StatefulWidget {
@@ -12,6 +13,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   List<dynamic> _bookings = [];
   bool _loading = true;
   String? _error;
+
+  Map<String, String> _cityNames = {};
 
   @override
   void initState() {
@@ -27,8 +30,24 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
     try {
       final bookings = await BookingService.getUserBookings();
+      
+      // Fetch city names for all bookings
+      final names = <String, String>{};
+      for (final booking in bookings) {
+        final origin = booking['origin'];
+        final destination = booking['destination'];
+        
+        if (origin != null && !names.containsKey(origin)) {
+          names[origin] = await AirportSearchService.getAirportNameByCode(origin);
+        }
+        if (destination != null && !names.containsKey(destination)) {
+          names[destination] = await AirportSearchService.getAirportNameByCode(destination);
+        }
+      }
+
       setState(() {
         _bookings = bookings;
+        _cityNames = names;
         _loading = false;
       });
     } catch (e) {
@@ -191,9 +210,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           ),
                           child: _buildTicketCard(
                             bookingId: booking['id']?.toString() ?? 'N/A',
-                            from: booking['origin'] ?? 'Unknown',
+                            from: _cityNames[booking['origin']] ?? 'Unknown',
                             fromCode: booking['origin'] ?? '',
-                            to: booking['destination'] ?? 'Unknown',
+                            to: _cityNames[booking['destination']] ?? 'Unknown',
                             toCode: booking['destination'] ?? '',
                             flightNumber: booking['flightNumber'] ?? 'N/A',
                             departure: _formatDateTime(
@@ -416,7 +435,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          city,
+          _formatCityName(city, code),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         Text(
@@ -431,5 +450,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         Text(date, style: TextStyle(color: Colors.white54, fontSize: 12)),
       ],
     );
+  }
+
+  String _formatCityName(String name, String code) {
+    if (name.toLowerCase() == 'unknown' || name.isEmpty || name == code) {
+      return code;
+    }
+    return '$name ($code)';
   }
 }

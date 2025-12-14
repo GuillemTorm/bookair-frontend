@@ -1,12 +1,49 @@
 import 'package:flutter/material.dart';
 import '../services/flight_promotions_service.dart';
+import '../services/airport_search_service.dart';
 
-class FlightPromotionCard extends StatelessWidget {
+class FlightPromotionCard extends StatefulWidget {
   final FlightPromotion flight;
   final VoidCallback? onTap;
 
   const FlightPromotionCard({Key? key, required this.flight, this.onTap})
-    : super(key: key);
+      : super(key: key);
+
+  @override
+  State<FlightPromotionCard> createState() => _FlightPromotionCardState();
+}
+
+class _FlightPromotionCardState extends State<FlightPromotionCard> {
+  String _originName = '';
+  String _destinationName = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _originName = widget.flight.originCode;
+    _destinationName = widget.flight.destinationCode;
+    _fetchCityNames();
+  }
+
+  Future<void> _fetchCityNames() async {
+    try {
+      final origin = await AirportSearchService.getAirportNameByCode(
+        widget.flight.originCode,
+      );
+      final destination = await AirportSearchService.getAirportNameByCode(
+        widget.flight.destinationCode,
+      );
+      if (mounted) {
+        setState(() {
+          _originName = origin;
+          _destinationName = destination;
+        });
+      }
+    } catch (e) {
+      // Keep codes if fetch fails
+      print('Error fetching city names: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +52,7 @@ class FlightPromotionCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -28,16 +65,19 @@ class FlightPromotionCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    '${flight.originCode} → ${flight.destinationCode}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      '${_formatCityName(_originName, widget.flight.originCode)} → ${_formatCityName(_destinationName, widget.flight.destinationCode)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
-                    '${flight.price.toStringAsFixed(2)} €',
+                    '${widget.flight.price.toStringAsFixed(2)} €',
                     style: const TextStyle(
                       color: Colors.lightBlueAccent,
                       fontWeight: FontWeight.bold,
@@ -48,7 +88,7 @@ class FlightPromotionCard extends StatelessWidget {
               const SizedBox(height: 8),
               const SizedBox(height: 4),
               Text(
-                '${flight.airline}',
+                '${widget.flight.airline}',
                 style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
               const SizedBox(height: 4),
@@ -61,7 +101,7 @@ class FlightPromotionCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Departs: ${_formatDateOnly(flight.departureTime)}',
+                    'Departs: ${_formatDateOnly(widget.flight.departureTime)}',
                     style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ],
@@ -76,7 +116,7 @@ class FlightPromotionCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Arrives: ${_formatDateOnly(flight.arrivalTime)}',
+                    'Arrives: ${_formatDateOnly(widget.flight.arrivalTime)}',
                     style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ],
@@ -86,6 +126,13 @@ class FlightPromotionCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatCityName(String name, String code) {
+    if (name.toLowerCase() == 'unknown' || name.isEmpty || name == code) {
+      return code;
+    }
+    return '$name ($code)';
   }
 
   String _formatDateOnly(String raw) {
