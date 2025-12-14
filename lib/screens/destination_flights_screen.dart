@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/flight_promotions_service.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/flight_promotion_card.dart';
+import '../services/airport_search_service.dart';
+import 'package:intl/intl.dart';
 import 'flight_details_screen.dart';
 
 class DestinationFlightsScreen extends StatefulWidget {
@@ -26,6 +28,12 @@ class _DestinationFlightsScreenState extends State<DestinationFlightsScreen> {
   List<FlightPromotion> _flights = [];
   bool _loading = true;
   String? _error;
+  
+  // Filters
+  String? _filterCityCode;
+  DateTime? _filterDate;
+  String _sortOption = 'price_asc';
+  final TextEditingController _cityFilterController = TextEditingController();
 
   @override
   void initState() {
@@ -40,12 +48,53 @@ class _DestinationFlightsScreenState extends State<DestinationFlightsScreen> {
     });
     try {
       final normalizedCode = widget.cityCode.toUpperCase();
-      final allFlights = await fetchFlightPromotions(query: normalizedCode);
-      _flights = allFlights.where((flight) {
-        final origin = flight.originCode.toUpperCase();
-        final destination = flight.destinationCode.toUpperCase();
-        return origin == normalizedCode || destination == normalizedCode;
+      
+      // Fetch flights TO the city and FROM the city separately
+      // We pass the date filter to the API if present
+      final inboundFuture = fetchFlightPromotions(
+        destination: normalizedCode,
+        departureFrom: _filterDate,
+        departureTo: _filterDate,
+      );
+      final outboundFuture = fetchFlightPromotions(
+        origin: normalizedCode,
+        departureFrom: _filterDate,
+        departureTo: _filterDate,
+      );
+      
+      final results = await Future.wait([inboundFuture, outboundFuture]);
+      
+      final inbound = results[0];
+      final outbound = results[1];
+      
+      // Combine and deduplicate based on ID
+      final Map<String, FlightPromotion> uniqueFlights = {};
+      for (var f in inbound) uniqueFlights[f.id] = f;
+      for (var f in outbound) uniqueFlights[f.id] = f;
+      
+      // Filter to ensure relevance
+      var filtered = uniqueFlights.values.where((f) {
+         return f.originCode.toUpperCase() == normalizedCode || 
+                f.destinationCode.toUpperCase() == normalizedCode;
       }).toList();
+
+      // Apply Partner City Filter
+      if (_filterCityCode != null) {
+        filtered = filtered.where((f) {
+          final otherCity = f.originCode == normalizedCode ? f.destinationCode : f.originCode;
+          return otherCity == _filterCityCode;
+        }).toList();
+      }
+      
+      // Apply Sorting
+      if (_sortOption == 'price_asc') {
+        filtered.sort((a, b) => a.price.compareTo(b.price));
+      } else {
+        filtered.sort((a, b) => b.price.compareTo(a.price));
+      }
+      
+      _flights = filtered;
+      
     } catch (error) {
       _error = error.toString();
     } finally {
@@ -65,7 +114,205 @@ class _DestinationFlightsScreenState extends State<DestinationFlightsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(),
+              child: Column(
+                children: [
+                   // Filters Row
+                   Row(
+                     children: [
+                       // City Filter
+                       Expanded(
+                         flex: 2,
+                         child: Container(
+                           height: 48,
+                           decoration: BoxDecoration(
+                             color: Colors.white10,
+                             borderRadius: BorderRadius.circular(8),
+                           ),
+                           child: Autocomplete<String>(
+                             optionsBuilder: (TextEditingValue textEditingValue) async {
+                               if (textEditingValue.text.isEmpty) {
+                                 return const Iterable<String>.empty();
+                               }
+                               final results = await AirportSearchService.searchAirportsByName(
+                                 textEditingValue.text,
+                               );
+                               return results.map((e) => '${e['name']} (${e['code']})');
+                             },
+                             onSelected: (String selection) {
+                               final codeMatch = RegExp(r'\(([^)]+)\)$').firstMatch(selection);
+                               final code = codeMatch?.group(1);
+                               if (code != null) {
+                                 setState(() {
+                                   _filterCityCode = code;
+                                   _cityFilterController.text = selection;
+                                 });
+                                 _fetchFlights();
+                               }
+                             },
+                             fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                                if (_filterCityCode == null && controller.text.isEmpty) {
+                                  // Keep empty
+                                }
+                                return TextField(
+                                  controller: controller,
+                                  focusNode: focusNode,
+                                  style: TextStyle(color: Colors.white),
+                                  decoration: InputDecoration(
+                                    hintText: 'Filter City',
+                                    hintStyle: TextStyle(color: Colors.white54),
+                                    border: InputBorder.none,
+                                    prefixIcon: Icon(Icons.search, color: Colors.white54),
+                                    contentPadding: EdgeInsets.symmetric(vertical: 14),
+                                    suffixIcon: _filterCityCode != null 
+                                      ? IconButton(
+                                          icon: Icon(Icons.clear, color: Colors.white54),
+                                          onPressed: () {
+                                            controller.clear();
+                                            setState(() {
+                                              _filterCityCode = null;
+                                            });
+                                            _fetchFlights();
+                                          },
+                                        )
+                                      : null,
+                                  ),
+                                );
+                             },
+                             optionsViewBuilder: (context, onSelected, options) {
+                               return Align(
+                                 alignment: Alignment.topLeft,
+                                 child: Material(
+                                   elevation: 4,
+                                   color: Color(0xFF1E2329),
+                                   child: ConstrainedBox(
+                                     constraints: BoxConstraints(maxHeight: 200, maxWidth: 300),
+                                     child: ListView.builder(
+                                       padding: EdgeInsets.zero,
+                                       shrinkWrap: true,
+                                       itemCount: options.length,
+                                       itemBuilder: (context, index) {
+                                         final option = options.elementAt(index);
+                                         return ListTile(
+                                           title: Text(option, style: TextStyle(color: Colors.white)),
+                                           onTap: () => onSelected(option),
+                                         );
+                                       },
+                                     ),
+                                   ),
+                                 ),
+                               );
+                             },
+                           ),
+                         ),
+                       ),
+                       SizedBox(width: 8),
+                       
+                       // Date Filter
+                       Expanded(
+                         flex: 1,
+                         child: GestureDetector(
+                           onTap: () async {
+                             final picked = await showDatePicker(
+                               context: context,
+                               initialDate: _filterDate ?? DateTime.now(),
+                               firstDate: DateTime.now(),
+                               lastDate: DateTime.now().add(Duration(days: 365)),
+                               builder: (context, child) {
+                                 return Theme(
+                                   data: ThemeData.dark().copyWith(
+                                     colorScheme: ColorScheme.dark(
+                                       primary: Color(0xFF1E88E5),
+                                       onPrimary: Colors.white,
+                                       surface: Color(0xFF181A20),
+                                       onSurface: Colors.white,
+                                     ),
+                                     dialogBackgroundColor: Color(0xFF181A20),
+                                   ),
+                                   child: child!,
+                                 );
+                               },
+                             );
+                             if (picked != null) {
+                               setState(() {
+                                 _filterDate = picked;
+                               });
+                               _fetchFlights();
+                             }
+                           },
+                           child: Container(
+                             height: 48,
+                             decoration: BoxDecoration(
+                               color: _filterDate != null ? Color(0xFF1E88E5) : Colors.white10,
+                               borderRadius: BorderRadius.circular(8),
+                               border: Border.all(color: Colors.white24),
+                             ),
+                             alignment: Alignment.center,
+                             child: Text(
+                               _filterDate != null 
+                                 ? DateFormat('dd/MM').format(_filterDate!) 
+                                 : 'Date',
+                               style: TextStyle(
+                                 color: Colors.white, 
+                                 fontWeight: _filterDate != null ? FontWeight.bold : FontWeight.normal
+                               ),
+                             ),
+                           ),
+                         ),
+                       ),
+                       if (_filterDate != null)
+                         Padding(
+                           padding: const EdgeInsets.only(left: 4),
+                           child: GestureDetector(
+                             onTap: () {
+                               setState(() {
+                                 _filterDate = null;
+                               });
+                               _fetchFlights();
+                             },
+                             child: Icon(Icons.clear, color: Colors.white54, size: 20),
+                           ),
+                         ),
+                       SizedBox(width: 8),
+
+                       // Sort Filter
+                       Container(
+                         height: 48,
+                         padding: EdgeInsets.symmetric(horizontal: 8),
+                         decoration: BoxDecoration(
+                           color: Colors.white10,
+                           borderRadius: BorderRadius.circular(8),
+                         ),
+                         child: DropdownButtonHideUnderline(
+                           child: DropdownButton<String>(
+                             value: _sortOption,
+                             dropdownColor: Color(0xFF181A20),
+                             icon: Icon(Icons.sort, color: Colors.white),
+                             style: TextStyle(color: Colors.white),
+                             onChanged: (String? newValue) {
+                               if (newValue != null) {
+                                 setState(() {
+                                   _sortOption = newValue;
+                                   _fetchFlights(); // Re-sort
+                                 });
+                               }
+                             },
+                             items: [
+                               DropdownMenuItem(
+                                 value: 'price_asc',
+                                 child: Text('Low'),
+                               ),
+                               DropdownMenuItem(
+                                 value: 'price_desc',
+                                 child: Text('High'),
+                               ),
+                             ],
+                           ),
+                         ),
+                       ),
+                     ],
+                   ),
+                ],
+              ),
             ),
             _buildHeroCard(media),
             Expanded(

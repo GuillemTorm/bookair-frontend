@@ -76,39 +76,30 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
     params['departureTo'] = formatDate(departureTo);
   }
 
-  // Nova lògica: recull totes les pàgines
-  List<FlightPromotion> allPromos = [];
-  int page = 0;
-  int totalPages = 1;
-  const pageSize = 50;
-  do {
-    final pageParams = Map<String, String>.from(params);
-    pageParams['page'] = page.toString();
-    pageParams['size'] = pageSize.toString();
-    final requestUri = uri.replace(queryParameters: pageParams);
-    final response = await http.get(requestUri).timeout(Duration(seconds: 10));
-    if (response.statusCode != 200) {
-      throw Exception('Server responded with ${response.statusCode}');
-    }
-    final decoded = jsonDecode(response.body);
-    final payload = _extractListPayload(decoded);
-    allPromos.addAll(
-      payload.whereType<Map<String, dynamic>>().map(
-        (json) => FlightPromotion.fromJson(json),
-      ),
-    );
-    // Llegeix el totalPages de la resposta
-    if (decoded is Map && decoded.containsKey('totalPages')) {
-      totalPages = decoded['totalPages'] is int
-          ? decoded['totalPages']
-          : int.tryParse(decoded['totalPages'].toString()) ?? 1;
-    }
-    page++;
-  } while (page < totalPages);
+  // Nova lògica: només recull la primera pàgina (o la que es demani)
+  // Això fa la cerca molt més ràpida.
+  final pageParams = Map<String, String>.from(params);
+  pageParams['page'] = '0'; // Sempre primera pàgina per defecte
+  pageParams['size'] = '50'; // 50 resultats
+  
+  final requestUri = uri.replace(queryParameters: pageParams);
+  final response = await http.get(requestUri).timeout(Duration(seconds: 10));
+  
+  if (response.statusCode != 200) {
+    throw Exception('Server responded with ${response.statusCode}');
+  }
+  
+  final decoded = jsonDecode(response.body);
+  final payload = _extractListPayload(decoded);
+  
+  final List<FlightPromotion> promos = payload.whereType<Map<String, dynamic>>().map(
+    (json) => FlightPromotion.fromJson(json),
+  ).toList();
+
   print(
-    'Total vols trobats a fetchFlightPromotions:  [32m${allPromos.length} [0m',
+    'Total vols trobats a fetchFlightPromotions (pàgina 0):  [32m${promos.length} [0m',
   );
-  return allPromos;
+  return promos;
 }
 
 List<dynamic> _extractListPayload(dynamic decoded) {

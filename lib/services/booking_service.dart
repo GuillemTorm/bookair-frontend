@@ -56,7 +56,12 @@ class BookingService {
         "flightNumber": flightNumber,
         "contactEmail": contactEmail ?? user['email'],
         "contactPhone": contactPhone ?? user['phone'],
-        "passengers": passengers
+        "passengers": passengers,
+        "cabinBag": cabinBag,
+        "checkedBag": checkedBag,
+        "adults": adults,
+        "children": children,
+        "infants": infants
       };
 
       print('Creating booking with simplified body: ${jsonEncode(body)}');
@@ -127,6 +132,37 @@ class BookingService {
       }
     } catch (e) {
       print('Error getting bookings: $e');
+      rethrow;
+    }
+  }
+
+  static Future<Map<String, dynamic>> getBookingById(String id) async {
+    try {
+      final authService = AuthService();
+      final token = await authService.getToken();
+
+      if (token == null) {
+        throw Exception('No authentication token found. Please login.');
+      }
+
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/bookings/$id');
+
+      final response = await http.get(
+        url,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      print('DEBUG: Get Booking By ID response: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized. Please login again.');
+      } else {
+        throw Exception('Failed to get booking details: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error getting booking details: $e');
       rethrow;
     }
   }

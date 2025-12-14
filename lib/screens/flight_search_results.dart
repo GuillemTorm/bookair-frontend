@@ -47,8 +47,8 @@ class _FlightSearchResultsPageState extends State<FlightSearchResultsPage> {
   Future<void> fetchFlights() async {
     setState(() => loading = true);
     final params = {
-      'origin': widget.fromCode,
-      'destination': widget.toCode,
+      'originCode': widget.fromCode,
+      'destinationCode': widget.toCode,
       if (widget.departureDate != null)
         'date': widget.departureDate!.toIso8601String().substring(0, 10),
       'page': '0',
@@ -194,7 +194,7 @@ class FlightCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             child: Image.network(
-              'https://source.unsplash.com/400x120/?airplane,travel',
+              'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=80',
               height: 120,
               width: double.infinity,
               fit: BoxFit.cover,

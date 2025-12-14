@@ -39,7 +39,6 @@ class _DestinationGridState extends State<DestinationGrid> {
     {'code': 'BKK', 'name': 'Bangkok'},
     {'code': 'IST', 'name': 'Istanbul'},
     {'code': 'BOM', 'name': 'Mumbai'},
-    {'code': 'DEL', 'name': 'Delhi'},
     {'code': 'GRU', 'name': 'São Paulo'},
     {'code': 'MEX', 'name': 'Mexico City'},
     {'code': 'CAI', 'name': 'Cairo'},
@@ -72,7 +71,6 @@ class _DestinationGridState extends State<DestinationGrid> {
     'BKK': 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=400&q=80', // Bangkok
     'IST': 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=400&q=80', // Istanbul
     'BOM': 'https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?auto=format&fit=crop&w=400&q=80', // Mumbai
-    'DEL': 'https://images.unsplash.com/photo-1587595431973-160d0d94add1?auto=format&fit=crop&w=400&q=80', // Delhi
     'GRU': 'https://images.unsplash.com/photo-1543059080-f9b1272213d5?auto=format&fit=crop&w=400&q=80', // Sao Paulo
     'MEX': 'https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=400&q=80', // Mexico City
     'CAI': 'https://images.unsplash.com/photo-1572252009286-268acec5ca0a?auto=format&fit=crop&w=400&q=80', // Cairo

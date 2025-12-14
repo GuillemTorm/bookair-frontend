@@ -3,6 +3,7 @@ import '../widgets/bottom_nav.dart';
 import '../services/booking_service.dart';
 import '../services/airport_search_service.dart';
 import 'package:intl/intl.dart';
+import 'booking_details_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   @override
@@ -209,6 +210,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             bottom: index < _bookings.length - 1 ? 16 : 0,
                           ),
                           child: _buildTicketCard(
+                            booking: booking, // Pass the full booking object
                             bookingId: booking['id']?.toString() ?? 'N/A',
                             from: _cityNames[booking['origin']] ?? 'Unknown',
                             fromCode: booking['origin'] ?? '',
@@ -274,6 +276,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Widget _buildTicketCard({
+    required Map<String, dynamic> booking, // Pass full booking object
     required String bookingId,
     required String from,
     required String fromCode,
@@ -414,7 +417,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               minimumSize: Size(double.infinity, 0),
             ),
             onPressed: () {
-              // TODO: Show booking details
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BookingDetailsScreen(
+                    booking: booking,
+                    originCity: from,
+                    destinationCity: to,
+                  ),
+                ),
+              );
             },
             child: Text(
               'VIEW DETAILS',

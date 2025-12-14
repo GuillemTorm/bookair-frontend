@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/promotions/new_year_promo_screen.dart';
 
 // `PromoCard` — targeta promocional amb imatge i CTA.
 // Aquesta versió és estàtica; en producció, el `title` i `subtitle`
@@ -52,8 +53,16 @@ class PromoCard extends StatelessWidget {
                 ),
               ],
             ),
-            // Botó CTA: en una versió completa obriria la llista de promocions
-            ElevatedButton(onPressed: () {}, child: Text('See All')),
+            // Botó CTA: obre la pantalla de New Year Promo
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => NewYearPromoScreen()),
+                );
+              },
+              child: Text('See All'),
+            ),
           ],
         ),
       ),
