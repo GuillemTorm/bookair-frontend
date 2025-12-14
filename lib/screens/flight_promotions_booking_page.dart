@@ -6,6 +6,7 @@ import '../utils/auth_service.dart';
 import '../widgets/bottom_nav.dart';
 import 'package:intl/intl.dart';
 import '../widgets/flight_booking_result_card.dart';
+import 'flight_details_screen.dart';
 
 class FlightPromotionsBookingPage extends StatefulWidget {
   final String? fromCode;
@@ -71,83 +72,20 @@ class _FlightPromotionsBookingPageState
     });
   }
 
-  Future<void> _makeReservation(FlightPromotion flight) async {
-    try {
-      // Create simple passenger list based on counts
-      List<Map<String, dynamic>> passengers = [];
-
-      // Add adults
-      for (int i = 0; i < widget.adults; i++) {
-        passengers.add({
-          'firstName': 'Adult',
-          'lastName': '${i + 1}',
-          'documentNumber': 'TEMP${DateTime.now().millisecondsSinceEpoch}$i',
-          'documentType': 'PASSPORT',
-          'birthDate': '1990-01-01',
-          'type': 'ADULT',
-        });
-      }
-
-      // Add children
-      for (int i = 0; i < widget.children; i++) {
-        passengers.add({
-          'firstName': 'Child',
-          'lastName': '${i + 1}',
-          'documentNumber':
-              'TEMP${DateTime.now().millisecondsSinceEpoch}${widget.adults + i}',
-          'documentType': 'PASSPORT',
-          'birthDate': '2015-01-01',
-          'type': 'CHILD',
-        });
-      }
-
-      // Add infants
-      for (int i = 0; i < widget.infants; i++) {
-        passengers.add({
-          'firstName': 'Infant',
-          'lastName': '${i + 1}',
-          'documentNumber':
-              'TEMP${DateTime.now().millisecondsSinceEpoch}${widget.adults + widget.children + i}',
-          'documentType': 'PASSPORT',
-          'birthDate': '2023-01-01',
-          'type': 'INFANT',
-        });
-      }
-
-      // Get user email for contact
-      final authService = AuthService();
-      final user = await authService.getUser();
-      final userEmail = user?['email'];
-
-      final result = await BookingService.createBooking(
-        flight: flight,
-        adults: widget.adults,
-        children: widget.children,
-        infants: widget.infants,
-        cabinBag: widget.cabinBag,
-        checkedBag: widget.checkedBag,
-        passengers: passengers,
-        contactEmail: userEmail,
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Booking created successfully! ID: ${result['id']}'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error creating booking: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
+  void _makeReservation(FlightPromotion flight) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FlightDetailsScreen(
+          flight: flight,
+          initialAdults: widget.adults,
+          initialChildren: widget.children,
+          initialInfants: widget.infants,
+          initialCheckedBags: widget.checkedBag,
+          initialCarryOns: widget.cabinBag,
+        ),
+      ),
+    );
   }
 
   double _calculateTotalPrice(double basePrice) {

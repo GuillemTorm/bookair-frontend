@@ -76,30 +76,140 @@ Future<List<FlightPromotion>> fetchFlightPromotions({
     params['departureTo'] = formatDate(departureTo);
   }
 
-  // Nova lògica: només recull la primera pàgina (o la que es demani)
-  // Això fa la cerca molt més ràpida.
-  final pageParams = Map<String, String>.from(params);
-  pageParams['page'] = '0'; // Sempre primera pàgina per defecte
-  pageParams['size'] = '50'; // 50 resultats
+  // Nova lògica: "Brute Force" si hi ha filtre de dates
+  // Si busquem una data concreta, escanegem múltiples pàgines perquè el backend no filtra bé
+  int maxPages = 1;
+  int pageSize = 50;
   
-  final requestUri = uri.replace(queryParameters: pageParams);
-  final response = await http.get(requestUri).timeout(Duration(seconds: 10));
-  
-  if (response.statusCode != 200) {
-    throw Exception('Server responded with ${response.statusCode}');
+  if (departureFrom != null || departureTo != null) {
+    maxPages = 20; // Escanejar fins a 20 pàgines (1000 vols)
+    pageSize = 50;
   }
-  
-  final decoded = jsonDecode(response.body);
-  final payload = _extractListPayload(decoded);
-  
-  final List<FlightPromotion> promos = payload.whereType<Map<String, dynamic>>().map(
-    (json) => FlightPromotion.fromJson(json),
-  ).toList();
+
+  final List<FlightPromotion> allPromos = [];
+
+  for (int page = 0; page < maxPages; page++) {
+    try {
+      final pageParams = Map<String, String>.from(params);
+      pageParams['page'] = page.toString();
+      pageParams['size'] = pageSize.toString();
+      
+      final requestUri = uri.replace(queryParameters: pageParams);
+      print('DEBUG: Fetching page $page for date search... $requestUri');
+      
+      final response = await http.get(requestUri).timeout(Duration(seconds: 5));
+      
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final payload = _extractListPayload(decoded);
+        
+        final List<FlightPromotion> pagePromos = payload.whereType<Map<String, dynamic>>().map(
+          (json) => FlightPromotion.fromJson(json),
+        ).toList();
+
+        if (pagePromos.isEmpty) break; // No hi ha més resultats
+
+        allPromos.addAll(pagePromos);
+
+        // Si ja tenim prou resultats vàlids, parem
+        // Filtrar els d'aquesta pàgina per veure quants en tenim de bons
+        final currentValid = _filterPromotions(
+          pagePromos, 
+          origin, 
+          destination, 
+          departureFrom, 
+          departureTo
+        );
+        
+        // Si tenim almenys 5 resultats vàlids en total (acumulats), parem
+        // Però necessitem comptar els acumulats reals
+        final totalValid = _filterPromotions(
+          allPromos, 
+          origin, 
+          destination, 
+          departureFrom, 
+          departureTo
+        );
+
+        if (totalValid.length >= 10) {
+          print('DEBUG: Found enough valid flights (${totalValid.length}), stopping scan.');
+          break;
+        }
+      } else {
+        break;
+      }
+    } catch (e) {
+      print('Error fetching page $page: $e');
+      break;
+    }
+  }
 
   print(
-    'Total vols trobats a fetchFlightPromotions (pàgina 0):  [32m${promos.length} [0m',
+    'Total vols escanejats:  [32m${allPromos.length} [0m',
   );
-  return promos;
+
+  // Client-side filtering to ensure strict matching
+  final filteredPromos = _filterPromotions(
+    allPromos, 
+    origin, 
+    destination, 
+    departureFrom, 
+    departureTo
+  );
+
+  print(
+    'Vols després del filtratge estricte:  [32m${filteredPromos.length} [0m',
+  );
+
+  return filteredPromos;
+}
+
+List<FlightPromotion> _filterPromotions(
+  List<FlightPromotion> promos,
+  String? origin,
+  String? destination,
+  DateTime? departureFrom,
+  DateTime? departureTo,
+) {
+  return promos.where((flight) {
+    bool matchesOrigin = true;
+    bool matchesDestination = true;
+
+    if (origin != null && origin.isNotEmpty) {
+      matchesOrigin = flight.originCode == origin;
+    }
+
+    if (destination != null && destination.isNotEmpty) {
+      matchesDestination = flight.destinationCode == destination;
+    }
+
+    bool matchesDate = true;
+    try {
+      final flightDate = DateTime.parse(flight.departureTime);
+      
+      if (departureFrom != null) {
+        // Compare dates ignoring time
+        final from = DateTime(departureFrom.year, departureFrom.month, departureFrom.day);
+        final flight = DateTime(flightDate.year, flightDate.month, flightDate.day);
+        if (flight.isBefore(from)) {
+          matchesDate = false;
+        }
+      }
+
+      if (departureTo != null && matchesDate) {
+        // Compare dates ignoring time
+        final to = DateTime(departureTo.year, departureTo.month, departureTo.day);
+        final flight = DateTime(flightDate.year, flightDate.month, flightDate.day);
+        if (flight.isAfter(to)) {
+          matchesDate = false;
+        }
+      }
+    } catch (e) {
+      matchesDate = false; 
+    }
+
+    return matchesOrigin && matchesDestination && matchesDate;
+  }).toList();
 }
 
 List<dynamic> _extractListPayload(dynamic decoded) {

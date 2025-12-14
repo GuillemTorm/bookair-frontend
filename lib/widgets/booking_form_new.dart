@@ -29,6 +29,7 @@ class _BookingFormNewState extends State<BookingFormNew> {
 
   final TextEditingController _originController = TextEditingController();
   final TextEditingController _destinationController = TextEditingController();
+  int _destinationSearchId = 0;
 
   @override
   void dispose() {
@@ -243,10 +244,19 @@ class _BookingFormNewState extends State<BookingFormNew> {
               const SizedBox(height: 8),
               Autocomplete<String>(
                 optionsBuilder: (TextEditingValue textEditingValue) async {
-                  if (textEditingValue.text.isEmpty) {
-                    return const Iterable<String>.empty();
-                  }
+                  // if (textEditingValue.text.isEmpty) {
+                  //   return const Iterable<String>.empty();
+                  // }
                   if (selectedOriginCode != null) {
+                    // Debouncing logic
+                    final currentSearchId = ++_destinationSearchId;
+                    if (textEditingValue.text.isNotEmpty) {
+                      await Future.delayed(const Duration(milliseconds: 300));
+                      if (currentSearchId != _destinationSearchId) {
+                        return const Iterable<String>.empty();
+                      }
+                    }
+                    
                     return await RouteService.searchDestinations(
                       selectedOriginCode!,
                       textEditingValue.text,
